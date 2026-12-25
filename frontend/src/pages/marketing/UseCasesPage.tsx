@@ -338,12 +338,13 @@ export default function UseCasesPage() {
   return (
     <div className="bg-paper">
       {/*
-        Deliverable 1: SEO title (51 chars) — target keyword: "qr code generator"
+        SEO title — target keyword: "qr codes for business". The homepage owns
+        "qr code generator"; this page must not compete with it (25 Dec 2026).
         Deliverable 2: Meta description (151 chars) — benefit-led with CTA
         Deliverable 8: JSON-LD — SoftwareApplication + FAQPage
       */}
       <SEOMeta
-        title="QR Code Generator: Use Cases Across Every Industry"
+        title="QR Codes for Business: Use Cases by Industry"
         description="QR codes for restaurants, retailers, events, clinics and schools in India: create, track and update them in one place. Free to start, plans from ₹299/month."
         url="/use-cases"
         jsonLd={USE_CASES_JSON_LD}
@@ -351,18 +352,14 @@ export default function UseCasesPage() {
 
       {/* ── Hero + stat bar ───────────────────────────────────────────────── */}
       {/*
-        Deliverable 3: H1 rewrite — differs from title tag
-        Deliverable 6: 3 A/B variants
-          Variant A (active): "The QR Code Generator Built for Real Business Workflows"
-          Variant B: "Stop Reprinting. Start Tracking. QR Codes Built for Your Industry."
-          Variant C: "One QR Code Tool. Every Industry. Every Campaign."
+        H1 follows the title's keyword ("QR codes for business").
       */}
       <PageHero
         eyebrow="Use cases by industry"
         title={
           <>
-            The QR code generator built for{" "}
-            <span className="text-accent">real business workflows</span>
+            QR codes for business,{" "}
+            <span className="text-accent">by industry</span>
           </>
         }
         intro="Every industry has QR codes stuck on printed materials that can't be changed. GenXQR makes them editable, trackable, and controllable — without reprinting a single page."

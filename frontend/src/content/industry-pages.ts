@@ -132,6 +132,21 @@ export const INDUSTRY_PAGES: IndustryPageContent[] = [
     ],
     sections: [
       {
+        heading: "Kirana store QR codes: what to set up first",
+        blocks: [
+          "A small kirana store needs two codes to start, and both are free with no account:",
+          {
+            steps: [
+              "A UPI code for the counter. Enter your UPI ID and shop name in the [free UPI QR code generator](/generate/upi), leave the amount empty so customers type their bill, and download the image. If your bank or payment app already gave you a counter QR, that does the same job, so keep using it.",
+              "A WhatsApp code for orders. Use the [WhatsApp QR code generator](/generate/whatsapp) with a ready message such as \"Hi, I'd like to order\", and stick it on the counter, the shutter and carry bags. Customers send their list and you keep it packed.",
+              "Test both before printing: scan them from someone else's phone, and send yourself ₹1 on the UPI code to check the name that appears.",
+            ],
+          },
+          "When you want more repeat customers, add a [Google review code](/qr-codes/google-review) on the bill and a [coupon code](/qr-codes/coupon) on the bag. These are dynamic codes: you can change them after printing and see how many people scanned. They come with paid plans, from ₹299 a month, after a 14-day free trial.",
+          "For posters and parcels, where people scan with the phone camera instead of a UPI app, a different kind of UPI code works better. See [which UPI QR code to print where](/blog/upi-qr-code-for-your-shop).",
+        ],
+      },
+      {
         heading: "The counter, the bill and the bag",
         blocks: [
           {
@@ -160,6 +175,10 @@ export const INDUSTRY_PAGES: IndustryPageContent[] = [
       },
     ],
     faqs: [
+      {
+        q: "How do I get a QR code for my kirana store?",
+        a: "For payments, enter your UPI ID and shop name in GenXQR's free UPI QR code generator, leave the amount empty, and download and print the image. It needs no account. For orders, make a free WhatsApp QR code with your number the same way. Test each one from another phone before you print.",
+      },
       {
         q: "Is a UPI QR code from GenXQR free?",
         a: "Yes. The free UPI generator makes a code with your UPI ID and business name, with no account. Payments go straight to your bank account; GenXQR is not involved and charges nothing.",

@@ -108,4 +108,4 @@ And three habits that protect the shop:
 
 **Do customers need to install anything?** No. A direct code is read by the UPI app they already have, and a payment page opens in their phone's browser.
 
-Make a [free direct UPI code](/generate/upi) for your counter now, or [try a UPI payment page](/signup) free for 14 days. For restaurants, see also our guide to [QR code menus](/blog/qr-code-menu-for-restaurants).
+Make a [free direct UPI code](/generate/upi) for your counter now, or [try a UPI payment page](/signup) free for 14 days. For the other codes a shop can use, see [QR codes for retail and kirana shops](/use-cases/retail). For restaurants, see our guide to [QR code menus](/blog/qr-code-menu-for-restaurants).

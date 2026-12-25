@@ -1167,7 +1167,7 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | File | Exports | Notes |
 |---|---|---|
 | `Navbar.tsx` | `Navbar` | Marketing navbar. Links come from the `LINKS` array at the top of the file — Features, Dynamic QR, QR Scanner, Use Cases, Pricing, Docs — and that one array feeds BOTH the desktop nav and the mobile menu, so adding a link is a single edit. Desktop nav / auth buttons / hamburger / mobile panel switch at `lg`, not `md`: all four must flip at the same width or you get both or neither. The brand lockup is `shrink-0` because it is a wide fixed-height image in a flex row — without it, any shortfall is absorbed by horizontally squashing the logo instead of by the nav. |
-| `Footer.tsx` | `Footer` | Marketing footer; `LINK_GROUPS` covers Product / Company / Legal / Policies / Tools |
+| `Footer.tsx` | `Footer` | Marketing footer; `footerColumns` covers Product / Alternatives / Dynamic QR Codes / Free Tools / Industries / Company / Legal |
 
 **Every public route must be linked from the header or footer.** `/scanner` and
 `/generate/instagram` each sat in `sitemap.xml` for a while while being reachable

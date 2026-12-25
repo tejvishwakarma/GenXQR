@@ -311,7 +311,7 @@ export default function FeaturesPage() {
       {/* Deliverable 1 & 2: SEO title + meta description */}
       {/* Deliverable 8: JSON-LD schema */}
       <SEOMeta
-        title="QR Code Generator: Analytics, Routing & API"
+        title="QR Code Features: Analytics, Routing & API"
         description="Create QR codes that track every scan by city and device, update after printing, and route by country or OS. 20 types, A/B testing, REST API. Free to start."
         url="/features"
         jsonLd={FEATURES_JSON_LD}

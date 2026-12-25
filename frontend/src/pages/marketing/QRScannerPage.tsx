@@ -1,6 +1,8 @@
-import { Camera, Upload, AlertCircle, CheckCircle2, X, ExternalLink, Copy, FlipHorizontal, Wifi, Phone, Mail, MessageSquare, User, MapPin, Globe, Lock, Eye, EyeOff, Download, FileText, IndianRupee } from "lucide-react"
+import { ArrowRight, Camera, Upload, AlertCircle, CheckCircle2, X, ExternalLink, Copy, FlipHorizontal, Wifi, Phone, Mail, MessageSquare, User, MapPin, Globe, Lock, Eye, EyeOff, Download, FileText, IndianRupee } from "lucide-react"
 import React, { useRef, useState, useEffect, useCallback } from "react"
+import { Link } from "react-router-dom"
 import { SEOMeta } from "@/components/SEOMeta"
+import { trackEvent } from "@/lib/analytics"
 import { MktContainer, MktCard } from "@/components/marketing/ui"
 import { PageHero } from "@/components/marketing/PageHero"
 import { FaqAccordion } from "@/components/marketing/FaqAccordion"
@@ -278,6 +280,34 @@ const TYPE_CONFIG: Record<ParsedQR["type"], { label: string; icon: React.ReactNo
   text:     { label: "Plain Text",    icon: <FileText size={18} />,      color: "text-ink-faint"   },
 }
 
+// The free generator for the kind of code just scanned, so the offer matches
+// what the visitor is looking at.
+const MAKE_YOUR_OWN: Record<ParsedQR["type"], { label: string; href: string }> = {
+  vcard:    { label: "Make your own vCard QR code",    href: "/generate/vcard" },
+  wifi:     { label: "Make your own WiFi QR code",     href: "/generate/wifi" },
+  url:      { label: "Make your own QR code",          href: "/generate/url" },
+  sms:      { label: "Make your own SMS QR code",      href: "/generate/sms" },
+  tel:      { label: "Make your own phone QR code",    href: "/generate/phone" },
+  email:    { label: "Make your own email QR code",    href: "/generate/email" },
+  whatsapp: { label: "Make your own WhatsApp QR code", href: "/generate/whatsapp" },
+  upi:      { label: "Make your own UPI QR code",      href: "/generate/upi" },
+  text:     { label: "Make your own text QR code",     href: "/generate/text" },
+}
+
+function MakeYourOwnLink({ type, placement, className = "" }: { type: ParsedQR["type"]; placement: "modal" | "card"; className?: string }) {
+  const { label, href } = MAKE_YOUR_OWN[type]
+  return (
+    <Link
+      to={href}
+      // Only the kind of code is recorded, never what it contains.
+      onClick={() => trackEvent("scanner_make_own_click", { qr_type: type, placement })}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full bg-accent-soft px-4 h-10 text-sm font-medium text-accent-ink dark:text-ink hover:bg-accent hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${className}`}
+    >
+      {label} <ArrowRight size={14} />
+    </Link>
+  )
+}
+
 function ScanResultModal({ result, onClose, onClear }: { result: ScanResult; onClose: () => void; onClear: () => void }) {
   const parsed = parseQRData(result.text)
   const { label, icon, color } = TYPE_CONFIG[parsed.type]
@@ -315,6 +345,8 @@ function ScanResultModal({ result, onClose, onClear }: { result: ScanResult; onC
         {parsed.type === "whatsapp" && <WAppView  data={parsed} />}
         {parsed.type === "upi"      && <UPIView   data={parsed} />}
         {parsed.type === "text"     && <TextView  data={parsed} />}
+
+        <MakeYourOwnLink type={parsed.type} placement="modal" className="mt-3 w-full" />
 
         {/* Footer */}
         <div className="mt-5 pt-4 border-t border-line flex items-center justify-between">
@@ -526,7 +558,7 @@ export default function QRScannerPage() {
   return (
     <div className="pb-24 md:pb-32">
       <SEOMeta
-        title="Free Online QR Code Scanner — Camera or Image"
+        title="QR Code Scanner Online — Free, Camera or Image"
         description="Scan any QR code in your browser with your phone or laptop camera, or by choosing an image. Free, no app or sign-up, and the image never leaves your device."
         url="/scanner"
         jsonLd={SCANNER_JSON_LD}
@@ -536,10 +568,10 @@ export default function QRScannerPage() {
         eyebrow="Scanner"
         title={
           <>
-            Free Online <span className="text-accent">QR Scanner</span>
+            QR Code Scanner <span className="text-accent">Online</span>
           </>
         }
-        intro="Scan any QR code instantly using your device camera or by uploading an image. No app download required."
+        intro="Scan any QR code free, with your camera or from an image. No app and no sign-up."
       />
 
       <MktContainer>
@@ -664,6 +696,7 @@ export default function QRScannerPage() {
                 <ActionButton className="w-full" onClick={() => setShowModal(true)}>
                   View Result Details
                 </ActionButton>
+                <MakeYourOwnLink type={parseQRData(result.text).type} placement="card" className="w-full" />
               </MktCard>
             ) : (
               <MktCard interactive={false} className="p-6 opacity-60 flex flex-col items-center justify-center text-center py-6">
