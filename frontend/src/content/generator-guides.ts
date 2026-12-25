@@ -346,7 +346,7 @@ export const GENERATOR_GUIDES: Record<GuideType, GeneratorGuide> = {
         heading: "Scanning: UPI app or camera?",
         blocks: [
           "Customers at a counter usually scan with the Scan & Pay button inside their UPI app, and that is what this code is made for: every UPI app reads it.",
-          "Phone cameras handle UPI links differently. Android usually offers to open a UPI app; an iPhone opens whichever app has claimed UPI links, which isn't always the customer's payment app. For posters, flyers and invoices that people scan with their camera, a UPI payment page works better. It is a page with a Pay button for each app. Read [which kind of UPI code to print where](/blog/upi-qr-code-for-your-shop).",
+          "Phone cameras handle UPI links differently. Android usually offers to open a UPI app; an iPhone opens whichever app has claimed UPI links, which isn't always the customer's payment app. For posters, flyers and invoices that people scan with their camera, a UPI payment page works better. It is a page with a Pay button for each app. Read [which kind of UPI code to print where](/blog/upi-qr-code-for-your-shop), or see [QR codes for retail and kirana shops](/use-cases/retail) for the other codes a shop counter needs.",
         ],
       },
       {
