@@ -1,4 +1,5 @@
 import jsQR from "jsqr"
+import { locateCodes, type Point } from "./qrLocate"
 
 // ── Image decoding ─────────────────────────────────────────────────────────────
 
@@ -76,6 +77,108 @@ export function decodeImageData(imageData: ImageData): string | null {
   const binary = applyThreshold(gray, threshold)
   const p3 = jsQR(binary.data, w, h, { inversionAttempts: "attemptBoth" })
   return p3?.data ?? null
+}
+
+// ── Reading every code in a picture ────────────────────────────────────────────
+
+/** Longest side jsQR is given: its accuracy peaks here, larger only costs time. */
+const READ_SIZE = 1024
+/** Longest side searched for codes: larger, so a small code in a screenshot still shows. */
+const SEARCH_SIZE = 2048
+/** Longest side of one code cut out on its own. */
+const CROP_SIZE = 640
+/** A busy photo can hold many shapes that look like codes: stop once nothing has been read for this long. */
+const GIVE_UP_MS = 1500
+
+/**
+ * Draws part of a picture at up to `max` pixels a side, blanking what lies outside
+ * `outline`. Transparent parts become mid-grey: left clear, their pixels read as
+ * black, which hides the black modules of a QR code saved without a background.
+ */
+function drawPart(img: HTMLImageElement, x: number, y: number, w: number, h: number, max: number, outline?: Point[]) {
+  const scale = Math.min(1, max / Math.max(w, h))
+  const canvas = document.createElement("canvas")
+  canvas.width = Math.max(1, Math.round(w * scale))
+  canvas.height = Math.max(1, Math.round(h * scale))
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!
+  if (outline) {
+    ctx.fillStyle = "#fff"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.beginPath()
+    for (const p of outline) ctx.lineTo((p.x - x) * scale, (p.y - y) * scale)
+    ctx.clip()
+  }
+  ctx.fillStyle = "#808080"
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height)
+  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height), scale }
+}
+
+/** Lets the browser paint and answer clicks between two pieces of work. */
+function pause(): Promise<void> {
+  const { scheduler } = globalThis as { scheduler?: { yield?: () => Promise<void> } }
+  return scheduler?.yield ? scheduler.yield() : new Promise((resolve) => setTimeout(resolve))
+}
+
+/** Top to bottom, then left to right, so a list of codes follows the picture. */
+function inReadingOrder(codes: { text: string; outline: Point[] }[]): string[] {
+  const placed = codes.map(({ text, outline }) => {
+    const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y)
+    const top = Math.min(...ys), bottom = Math.max(...ys)
+    return { text, x: Math.min(...xs), y: (top + bottom) / 2, reach: (bottom - top) / 2 }
+  }).sort((a, b) => a.y - b.y)
+  const rows: (typeof placed)[] = []
+  for (const code of placed) {
+    const row = rows[rows.length - 1]
+    if (row && code.y - row[0].y < row[0].reach) row.push(code)
+    else rows.push([code])
+  }
+  return rows.flatMap((row) => row.sort((a, b) => a.x - b.x).map((code) => code.text))
+}
+
+/**
+ * Reads every QR code in a picture. The whole picture is read first, exactly as
+ * before; then each code found by `locateCodes` is cut out and read on its own,
+ * which is what makes pictures with several codes work. Codes with the same
+ * contents are returned once.
+ */
+export async function readCodes(img: HTMLImageElement): Promise<string[]> {
+  const width = img.naturalWidth, height = img.naturalHeight
+  if (!width || !height) return []
+
+  const whole = decodeImageData(drawPart(img, 0, 0, width, height, READ_SIZE).data)
+  await pause()
+
+  const { data: search, scale } = drawPart(img, 0, 0, width, height, SEARCH_SIZE)
+  const areas = locateCodes(search.data, search.width, search.height)
+  await pause()
+
+  const codes: { text: string; outline: Point[] }[] = []
+  const used = new Set<number>()
+  let lastRead = performance.now()
+  let lastPause = lastRead
+  for (const area of areas) {
+    if (area.marks.some((m) => used.has(m))) continue
+    if (performance.now() - lastRead > GIVE_UP_MS) break
+
+    const outline = area.outline.map((p) => ({ x: p.x / scale, y: p.y / scale }))
+    const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y)
+    const x = Math.max(0, Math.floor(Math.min(...xs))), y = Math.max(0, Math.floor(Math.min(...ys)))
+    const w = Math.min(width, Math.ceil(Math.max(...xs))) - x, h = Math.min(height, Math.ceil(Math.max(...ys))) - y
+    const text = decodeImageData(drawPart(img, x, y, w, h, CROP_SIZE, outline).data)
+    if (text) {
+      area.marks.forEach((m) => used.add(m))
+      if (!codes.some((c) => c.text === text)) codes.push({ text, outline })
+      lastRead = performance.now()
+    }
+    if (performance.now() - lastPause > 50) {
+      await pause()
+      lastPause = performance.now()
+    }
+  }
+
+  const texts = inReadingOrder(codes)
+  return whole && !texts.includes(whole) ? [whole, ...texts] : texts
 }
 
 // ── QR content parsing ──────────────────────────────────────────────────────────

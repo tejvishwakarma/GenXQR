@@ -69,7 +69,7 @@ Key facts:
 - [Location (Google Maps) QR code generator](https://genxqr.com/generate/location)
 - [YouTube QR code generator](https://genxqr.com/generate/youtube)
 - [Text QR code generator](https://genxqr.com/generate/text)
-- [Online QR code scanner](https://genxqr.com/scanner): scan with a camera or from an image, decoded in the browser
+- [Online QR code scanner](https://genxqr.com/scanner): scan with a camera, or from an uploaded or pasted image (reads several codes in one picture), decoded in the browser
 
 ## Guides
 

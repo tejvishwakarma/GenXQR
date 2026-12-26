@@ -1095,7 +1095,7 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | `GDPRPage.tsx` | `/gdpr` |
 | `ChangelogPage.tsx` | `/changelog` |
 | `CareersPage.tsx` | `/careers` |
-| `QRScannerPage.tsx` | `/scanner` (uses `jsqr` + camera API) |
+| `QRScannerPage.tsx` | `/scanner` (uses `jsqr` + camera API). jsQR reads ONE code per picture and finds nothing when there are two of the same size, so uploads and pastes go through `readCodes` (`lib/qrDecode.ts`): the whole picture first, then each code `lib/qrLocate.ts` finds, cut out and read alone. The camera loop and `ImportQRModal` still use `decodeImageData` (one code). Paste = a window `paste` listener + the Paste Image button (`navigator.clipboard.read`). |
 
 #### Static QR Generator (`/src/pages/static-qr/`)
 | File | Routes |
