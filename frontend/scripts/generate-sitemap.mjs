@@ -66,7 +66,11 @@ function lastmodFor(routePath) {
     console.error(`generate-sitemap: ${file} is missing. This script must run AFTER prerender.mjs.`)
     process.exit(1)
   }
-  const html = fs.readFileSync(file, "utf8").replace(/\/assets\/[^"')\s]+/g, "")
+  const html = fs
+    .readFileSync(file, "utf8")
+    // Preload links too: how many there are depends on how the code was split.
+    .replace(/<link rel="modulepreload"[^>]*>\s*/g, "")
+    .replace(/\/assets\/[^"')\s]+/g, "")
   const hash = crypto.createHash("sha256").update(html).digest("hex")
   const prev = state[routePath]
   const lastmod = prev && prev.hash === hash ? prev.lastmod : today

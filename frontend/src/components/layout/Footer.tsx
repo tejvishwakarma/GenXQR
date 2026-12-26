@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { BrandLogo } from "@/components/BrandLogo"
-import { SocialIcon } from "@/components/ui/social-icon"
+import { BrandTile, OWN_BRANDS } from "@/components/ui/brand-tile"
 import { SOCIAL_PROFILES } from "@/lib/site"
 import { openConsentSettings } from "@/lib/consent"
 
@@ -137,7 +137,7 @@ export function Footer() {
                     aria-label={`GenXQR on ${p.label}`}
                     className="block rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                   >
-                    <SocialIcon platform={p.platform} size={32} />
+                    <BrandTile brand={OWN_BRANDS[p.platform]} size={32} />
                   </a>
                 </li>
               ))}

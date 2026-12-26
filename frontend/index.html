@@ -30,15 +30,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="GenXQR" />
 
-    <!-- Fonts. Loaded here rather than via @import in index.css so the preload
-         scanner can start the request during initial HTML parse instead of
-         waiting for the stylesheet to download and parse first. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-    />
+    <!-- Fonts: src/fonts.css, served from our own /assets/. Not preloaded on
+         purpose: on a slow phone line the two main files (126 KB) held up the
+         stylesheet, and the first paint, by 0.8 s. Until they arrive, text shows
+         in a device font sized to match. -->
 
     <!-- SEO-FALLBACK-START — scripts/prerender.mjs replaces everything between
          these two markers with the page's own tags when building a prerendered

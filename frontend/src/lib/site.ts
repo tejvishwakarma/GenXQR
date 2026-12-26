@@ -53,7 +53,7 @@ export const SOCIAL = {
 /**
  * GenXQR's own social profiles. Rendered in the footer and emitted as the
  * Organization's `sameAs` in structured data, which is how search engines tie
- * these accounts to the site. `platform` is a key of SocialIcon's PLATFORM_MAP.
+ * these accounts to the site. `platform` is a key of OWN_BRANDS in components/ui/brand-tile.tsx.
  * Only list accounts that exist — a dead profile link is worse than none.
  */
 export const SOCIAL_PROFILES = [

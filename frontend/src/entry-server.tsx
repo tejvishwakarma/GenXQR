@@ -11,7 +11,7 @@ import { SeoCollectorContext, type CollectedSeo } from "./lib/seo-collector"
 // Re-exported so prerender.mjs gets it from the same bundle rather than needing
 // its own way to load a .ts module.
 export { renderCollectedSeo } from "./lib/seo-collector"
-import { AppRoutes } from "./App"
+import { AppRoutes, pagesFor, preloadRoute } from "./App"
 
 /**
  * Build-time render entry. Never ships to the browser.
@@ -34,10 +34,16 @@ import { AppRoutes } from "./App"
 export interface RenderResult {
   html: string
   seo: CollectedSeo | null
+  /** Source files of the layout and page shown, for prerender.mjs to preload. */
+  files: string[]
 }
 
-export function render(url: string): RenderResult {
+export async function render(url: string): Promise<RenderResult> {
   let seo: CollectedSeo | null = null
+
+  // Pages are split out of the bundle; one that hasn't loaded yet would render as
+  // an empty fallback.
+  await preloadRoute(url)
 
   // HelmetProvider is still mounted because the page tree renders <Helmet>, and
   // Helmet throws without a provider above it. Its server context is not used —
@@ -63,5 +69,5 @@ export function render(url: string): RenderResult {
     </SeoCollectorContext.Provider>,
   )
 
-  return { html, seo }
+  return { html, seo, files: pagesFor(url).map((page) => page.file) }
 }

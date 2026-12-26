@@ -91,7 +91,8 @@ genx-qr/                         ← Repository root
 │   ├── public/                   ← Static assets, manifest.json, robots.txt
 │   ├── src/
 │   │   ├── main.tsx              ← React entry, QueryClientProvider, i18n init
-│   │   ├── App.tsx               ← BrowserRouter + all route definitions
+│   │   ├── App.tsx               ← BrowserRouter + all route definitions; every page is a `lazyPage` (gotcha 25)
+│   │   ├── fonts.css             ← The three fonts, self-hosted from assets/fonts/ (gotcha 25)
 │   │   ├── index.css             ← Global Tailwind base styles + custom tokens
 │   │   ├── assets/               ← Bundled images/icons
 │   │   ├── components/
@@ -1095,7 +1096,7 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | `GDPRPage.tsx` | `/gdpr` |
 | `ChangelogPage.tsx` | `/changelog` |
 | `CareersPage.tsx` | `/careers` |
-| `QRScannerPage.tsx` | `/scanner` (uses `jsqr` + camera API). jsQR reads ONE code per picture and finds nothing when there are two of the same size, so uploads and pastes go through `readCodes` (`lib/qrDecode.ts`): the whole picture first, then each code `lib/qrLocate.ts` finds, cut out and read alone. The camera loop and `ImportQRModal` still use `decodeImageData` (one code). Paste = a window `paste` listener + the Paste Image button (`navigator.clipboard.read`). |
+| `QRScannerPage.tsx` | `/scanner` (uses `jsqr` + camera API). jsQR (`lib/qrDecode.ts`) is loaded after the page is on screen; `lib/qrParse.ts` holds the text parsing. jsQR reads ONE code per picture and finds nothing when there are two of the same size, so uploads and pastes go through `readCodes` (`lib/qrDecode.ts`): the whole picture first, then each code `lib/qrLocate.ts` finds, cut out and read alone. The camera loop and `ImportQRModal` still use `decodeImageData` (one code). Paste = a window `paste` listener + the Paste Image button (`navigator.clipboard.read`). |
 
 #### Static QR Generator (`/src/pages/static-qr/`)
 | File | Routes |
@@ -1187,7 +1188,8 @@ All components are based on Radix UI primitives or custom implementations:
 - `card.tsx` — Card, CardHeader, CardTitle, CardContent, CardFooter
 - `input.tsx` — styled input wrapper
 - `select.tsx` — Radix Select wrapper
-- `social-icon.tsx` — renders SVG social media icons from `simple-icons`
+- `social-icon.tsx` — renders SVG social media icons from `simple-icons` (30 brands; dashboard and scan pages)
+- `brand-tile.tsx` — the same tile with only the footer's three brands, so public pages don't load the other 27
 - `LanguageSwitcher.tsx` — i18next language selector dropdown
 
 #### Other Components
@@ -1415,7 +1417,8 @@ workspace owner in `qr`/`team`/`settings`. Admin and billing rows are in neither
 Configured in `vite.config.ts` via `vite-plugin-pwa`:
 - `registerType: 'autoUpdate'` — SW updates in background
 - Offline cache:
-  - Static assets matching `**/*.{js,css,html,svg,png,ico,woff2}` — precached (`frames/**` excluded)
+  - Static assets matching `**/*.{js,css,html,svg,png,ico,woff2}` — precached (`frames/**` excluded). Of `/assets/`, only what the
+    marketing, generator and auth pages use (`precachePublicPages` in `vite.config.ts`): dashboard, admin and scan-page code is fetched when opened
   - `/locales/*.json` is not precached or runtime-cached (no such rule exists); nginx serves it with stale-while-revalidate
   - NO API responses are cached. The old `/^\/api\/public\//` rule never matched (Workbox tests the full URL) and was removed on purpose: `/api/public/qr` can return unlocked password-protected content (23 Oct 2026).
 - Excluded from SW (`navigateFallbackDenylist`): `/api/`, `/admin-api/`, `/r/`, `/uploads/`, `/v1/`, `/.well-known/`, `/health`, `/widget.js`.
@@ -1803,3 +1806,24 @@ pnpm preview               # vite preview (serves dist/)
     - Decided not to do (ask before changing): revoke other sessions when two-factor is turned on; hash OAuth client
       secrets. Still open on the server side, not in code:
       `/uploads/` on the custom-domains vhost serves every account's files on every customer host.
+
+25. **Every page is its own download, and the fonts are ours** (26 Dec 2026). `App.tsx` used to import every page,
+    so each visitor waited for one 3.2 MB script with the dashboard and admin panel in it. Now:
+    - Pages are declared `const X = lazyPage("pages/…/X")` (`lib/lazyPage.tsx`), never imported at the top of `App.tsx`.
+      Plain `React.lazy` does not work here: it always suspends once, so prerendering would write an empty page and
+      hydration would throw the good one away. `entry-server.tsx` and `main.tsx` await `preloadRoute(path)` before rendering.
+    - Anything `App.tsx`, `Navbar`, `Footer` or `MarketingLayout` imports is downloaded by everyone. Keep `lib/api.ts`
+      (120 KB) out of them: that is why `getTokenRole` has its own file. A heavy library a page needs only after a
+      click belongs in an `import()` inside that page, as the scanner does with jsQR.
+    - `prerender.mjs` writes `<link rel="modulepreload">` for each page's own files (from `dist/.vite/manifest.json`) and
+      fails the build if a page rendered as a Suspense fallback.
+    - After a deploy an open tab asks for file names that are gone. `lib/staleBuild.ts` reloads once (at most once a minute,
+      after a newer service worker takes over); if that doesn't help, `PageErrorBoundary` shows "This page didn't load".
+      It names no brand because scan pages on customers' domains can show it.
+    - Fonts: `src/fonts.css` + `src/assets/fonts/` (Inter, Bricolage Grotesque, JetBrains Mono; OFL licences beside them).
+      They are NOT preloaded, on purpose: measured on a phone over a slow line, preloading delayed the first paint by 0.8 s.
+      Until they arrive text shows in "Inter Fallback" / "Bricolage Fallback" (the device's Arial or Roboto resized to match,
+      end of `fonts.css`, second in the lists in `tailwind.config.js`), so nothing jumps; re-measure those if a font changes.
+      Under `/assets/` because custom domains serve nothing else. The rupee sign has its own tiny files — read the header
+      of `fonts.css` before regenerating. The vhosts' CSP still allows fonts.googleapis.com / fonts.gstatic.com: unused
+      now, and safe to drop once this build has been live for a while (cached copies of the old one still ask for them).

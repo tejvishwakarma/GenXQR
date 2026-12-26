@@ -38,6 +38,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, "..")
 const DIST = path.join(ROOT, "dist")
 const SSR_ENTRY = path.join(ROOT, "dist-ssr", "entry-server.js")
+// Which built file each source file ended up in (build.manifest in vite.config.ts).
+const MANIFEST = path.join(DIST, ".vite", "manifest.json")
 // The untouched shell (emitted by appShellPlugin in vite.config.ts). Rendering
 // from it rather than from index.html keeps every run identical even though
 // index.html itself is overwritten below with the prerendered homepage.
@@ -56,7 +58,10 @@ if (!fs.existsSync(SSR_ENTRY)) {
   fail(`${SSR_ENTRY} not found — run \`vite build --ssr src/entry-server.tsx --outDir dist-ssr\` first.`)
 }
 
+if (!fs.existsSync(MANIFEST)) fail(`${MANIFEST} not found — is build.manifest still on in vite.config.ts?`)
+
 const template = fs.readFileSync(TEMPLATE, "utf8")
+const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"))
 
 // Fail loudly rather than silently producing pages with duplicated or missing
 // head tags. If someone edits index.html and drops a marker, that must stop the
@@ -71,6 +76,33 @@ if (!template.includes('<div id="root"></div>')) {
 }
 
 const { render, renderCollectedSeo } = await import(pathToFileURL(SSR_ENTRY).href)
+
+/** A chunk's own file and every file it imports, by manifest key. */
+function filesOf(key, seen = new Set()) {
+  const chunk = manifest[key]
+  if (!chunk) throw new Error(`${key} is not in the build manifest`)
+  if (seen.has(chunk.file)) return seen
+  seen.add(chunk.file)
+  chunk.imports?.forEach((imported) => filesOf(imported, seen))
+  return seen
+}
+
+const entryKey = Object.keys(manifest).find((key) => manifest[key].isEntry)
+if (!entryKey) fail("the build manifest has no entry.")
+const entryFiles = filesOf(entryKey)
+
+/**
+ * <link rel="modulepreload"> for the page's own code. Without it the browser
+ * learns which page to fetch only after downloading and running the main script,
+ * a second round trip before anything on the page responds.
+ */
+function preloadLinks(sources) {
+  const files = new Set(sources.flatMap((source) => [...filesOf(source)]))
+  return [...files]
+    .filter((file) => !entryFiles.has(file))
+    .map((file) => `    <link rel="modulepreload" crossorigin href="/${file}">\n`)
+    .join("")
+}
 
 /**
  * "/" IS prerendered now, into dist/index.html.
@@ -98,8 +130,11 @@ const failures = []
 for (const { path: route, file } of [...ROUTES, { path: NOT_FOUND.route, file: NOT_FOUND.file }]) {
   let html
   let seo
+  let preloads
   try {
-    ;({ html, seo } = render(route))
+    const page = await render(route)
+    ;({ html, seo } = page)
+    preloads = preloadLinks(page.files)
   } catch (err) {
     // Collected rather than thrown, so one broken route reports alongside the
     // others instead of hiding them behind the first failure.
@@ -116,6 +151,14 @@ for (const { path: route, file } of [...ROUTES, { path: NOT_FOUND.route, file: N
     continue
   }
 
+  // Inside a <Suspense>, renderToString doesn't throw when a page fails: it
+  // writes the fallback and marks the spot. The header and footer alone pass the
+  // length check above.
+  if (/<!--\$[!?]-->/.test(html)) {
+    failures.push(`${route} — part of the page failed to render (Suspense fallback in the output).`)
+    continue
+  }
+
   if (!seo) {
     failures.push(`${route} — no SEO tags collected; does the page render <SEOMeta>?`)
     continue
@@ -128,7 +171,8 @@ for (const { path: route, file } of [...ROUTES, { path: NOT_FOUND.route, file: N
   const page = template
     .slice(0, startIdx)
     .concat(head, "\n    ", template.slice(endIdx + FALLBACK_END.length))
-    .replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+    .replace("</head>", () => `${preloads}  </head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${html}</div>`)
 
   // "/pricing" becomes dist/pricing/index.html. nginx already serves these via
   // `try_files $uri $uri/ /index.html` — the $uri/ term matches the directory

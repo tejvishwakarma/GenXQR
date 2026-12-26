@@ -57,7 +57,11 @@ function main() {
   for (const route of PUBLIC_ROUTES.filter((r) => r.sitemap !== false)) {
     const file = route.path === "/" ? path.join(DIST, "index.html") : path.join(DIST, route.path, "index.html")
     if (!fs.existsSync(file)) return console.warn(`indexnow — ${file} missing (build not run?), skipping`)
-    const html = fs.readFileSync(file, "utf8").replace(/\/assets\/[^"')\s]+/g, "")
+    const html = fs
+      .readFileSync(file, "utf8")
+      // Preload links too: how many there are depends on how the code was split.
+      .replace(/<link rel="modulepreload"[^>]*>\s*/g, "")
+      .replace(/\/assets\/[^"')\s]+/g, "")
     current[route.path] = crypto.createHash("sha256").update(html).digest("hex")
   }
 

@@ -1,8 +1,4 @@
-/* Fonts are loaded via <link> in index.html, not @import here.
-   A CSS @import is only discovered after this stylesheet has been fetched and
-   parsed, which serialises the font request behind it and delays first paint.
-   The <link> is in the initial HTML, so the browser's preload scanner starts
-   the fetch immediately — a measurable LCP improvement. */
+/* Fonts: fonts.css, imported before this file in main.tsx. */
 
 @tailwind base;
 @tailwind components;

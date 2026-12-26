@@ -3,11 +3,13 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './lib/queryClient'
 import { HelmetProvider } from 'react-helmet-async'
+import './fonts.css'
 import './index.css'
-import App from './App.tsx'
+import App, { preloadRoute } from './App.tsx'
 import { captureAttribution } from './lib/attribution'
 import { captureCouponLink } from './lib/couponLink'
 import { captureReferralLink } from './lib/referralLink'
+import { recoverFromMissingChunk } from './lib/staleBuild'
 
 // Before the first render, not in an effect: the sign-up page builds its Google
 // link during render, so a visitor landing straight on /signup?utm_source=…
@@ -38,7 +40,9 @@ const tree = (
  * JSON-LD is marked too: SEOMeta adds it again from an effect (measured: two
  * ld+json blocks per page before this).
  */
-document.head.querySelectorAll('[data-seo-static]').forEach((el) => el.remove())
+function removeStaticHeadTags() {
+  document.head.querySelectorAll('[data-seo-static]').forEach((el) => el.remove())
+}
 
 const container = document.getElementById('root')!
 
@@ -61,8 +65,26 @@ const container = document.getElementById('root')!
  * performed on every load before prerendering existed, now scoped to the parts
  * that actually differ rather than the whole page.
  */
-if (container.hasChildNodes()) {
-  hydrateRoot(container, tree)
-} else {
-  createRoot(container).render(tree)
+function start() {
+  removeStaticHeadTags()
+  if (container.hasChildNodes()) {
+    hydrateRoot(container, tree)
+  } else {
+    createRoot(container).render(tree)
+  }
 }
+
+/**
+ * The page's own code first, then render. The prerendered page is on screen in
+ * the meantime, and hydrating before the code is here would swap it for a blank
+ * fallback (see lib/lazyPage.tsx).
+ *
+ * If it can't be downloaded even after a reload, a prerendered page is left as
+ * it is: still readable, and its links work. Anywhere else there is nothing on
+ * screen yet, so render and let the error boundary say what happened.
+ */
+preloadRoute(window.location.pathname)
+  .catch(recoverFromMissingChunk)
+  .then(start, () => {
+    if (!container.hasChildNodes()) start()
+  })

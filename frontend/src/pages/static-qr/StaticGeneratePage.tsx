@@ -315,7 +315,7 @@ const TEXT_SOFT_LIMIT = 300
 
 /**
  * What a dynamic code would add to the code just downloaded. The types listed
- * carry over: the editor's import parser (lib/qrDecode) reads the free code's
+ * carry over: the editor's import parser (lib/qrParse) reads the free code's
  * text back into a new dynamic code. Email, SMS, phone and plain text have no
  * dynamic type, so they get the general offer without carrying anything over.
  */
