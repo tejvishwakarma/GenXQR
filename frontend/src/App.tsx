@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react"
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
+import { Children, Suspense, isValidElement, useEffect, useRef, useState, type ReactNode } from "react"
+import {
+  BrowserRouter, Navigate, Route, Routes, createRoutesFromElements, matchRoutes, useLocation,
+} from "react-router-dom"
 import { initAnalytics, trackPageView } from "@/lib/analytics"
 import { initClarity } from "@/lib/clarity"
 import { CONSENT_CHANGED, analyticsAllowedOn, clarityAllowedOn, readConsent } from "@/lib/consent"
 import { ConsentBanner } from "@/components/ConsentBanner"
 import { MarketingLayout } from "@/components/layout/MarketingLayout"
-import { DashboardLayout } from "@/components/layout/DashboardLayout"
-import { AdminLayout } from "@/components/layout/AdminLayout"
-import { getTokenRole } from "@/lib/api"
+import { PageErrorBoundary } from "@/components/PageErrorBoundary"
+import { getTokenRole } from "@/lib/tokenRole"
+import { isLazyPage, lazyPage, type LazyPage } from "@/lib/lazyPage"
 
 /** Redirects already-authenticated users away from guest-only pages (login, signup, etc.) */
 function GuestRoute({ children }: { children: React.ReactNode }) {
@@ -26,97 +28,104 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+// Each page is its own download (lib/lazyPage.tsx): importing one here at the top
+// instead puts it back into the script every visitor waits for.
+
 // Marketing Pages
-import HomePage from "@/pages/marketing/HomePage"
-import PricingPage from "@/pages/marketing/PricingPage"
-import FeaturesPage from "@/pages/marketing/FeaturesPage"
-import FAQPage from "@/pages/marketing/FAQPage"
-import UseCasesPage from "@/pages/marketing/UseCasesPage"
-import APIDocsPage from "@/pages/marketing/APIDocsPage"
-import AboutPage from "@/pages/marketing/AboutPage"
-import BlogPage from "@/pages/marketing/BlogPage"
-import BlogPostPage from "@/pages/marketing/BlogPostPage"
-import NotFoundPage from "@/pages/marketing/NotFoundPage"
-import QRTypePage, { QRTypesHubPage } from "@/pages/marketing/QRTypePage"
-import IndustryPage from "@/pages/marketing/IndustryPage"
-import ComparePage, { CompareHubPage } from "@/pages/marketing/ComparePage"
-import ContactPage from "@/pages/marketing/ContactPage"
-import PrivacyPage from "@/pages/marketing/PrivacyPage"
-import TermsPage from "@/pages/marketing/TermsPage"
-import CookiePolicyPage from "@/pages/marketing/CookiePolicyPage"
-import GDPRPage from "@/pages/marketing/GDPRPage"
-import RefundPolicyPage from "@/pages/marketing/RefundPolicyPage"
-import DeliveryPolicyPage from "@/pages/marketing/DeliveryPolicyPage"
-import ChangelogPage from "@/pages/marketing/ChangelogPage"
-import CareersPage from "@/pages/marketing/CareersPage"
-import QRScannerPage from "@/pages/marketing/QRScannerPage"
-import DynamicQRPage from "@/pages/marketing/DynamicQRPage"
+const HomePage = lazyPage("pages/marketing/HomePage")
+const PricingPage = lazyPage("pages/marketing/PricingPage")
+const FeaturesPage = lazyPage("pages/marketing/FeaturesPage")
+const FAQPage = lazyPage("pages/marketing/FAQPage")
+const UseCasesPage = lazyPage("pages/marketing/UseCasesPage")
+const APIDocsPage = lazyPage("pages/marketing/APIDocsPage")
+const AboutPage = lazyPage("pages/marketing/AboutPage")
+const BlogPage = lazyPage("pages/marketing/BlogPage")
+const BlogPostPage = lazyPage("pages/marketing/BlogPostPage")
+const NotFoundPage = lazyPage("pages/marketing/NotFoundPage")
+const QRTypePage = lazyPage("pages/marketing/QRTypePage")
+const QRTypesHubPage = lazyPage("pages/marketing/QRTypePage", "QRTypesHubPage")
+const IndustryPage = lazyPage("pages/marketing/IndustryPage")
+const ComparePage = lazyPage("pages/marketing/ComparePage")
+const CompareHubPage = lazyPage("pages/marketing/ComparePage", "CompareHubPage")
+const ContactPage = lazyPage("pages/marketing/ContactPage")
+const PrivacyPage = lazyPage("pages/marketing/PrivacyPage")
+const TermsPage = lazyPage("pages/marketing/TermsPage")
+const CookiePolicyPage = lazyPage("pages/marketing/CookiePolicyPage")
+const GDPRPage = lazyPage("pages/marketing/GDPRPage")
+const RefundPolicyPage = lazyPage("pages/marketing/RefundPolicyPage")
+const DeliveryPolicyPage = lazyPage("pages/marketing/DeliveryPolicyPage")
+const ChangelogPage = lazyPage("pages/marketing/ChangelogPage")
+const CareersPage = lazyPage("pages/marketing/CareersPage")
+const QRScannerPage = lazyPage("pages/marketing/QRScannerPage")
+const DynamicQRPage = lazyPage("pages/marketing/DynamicQRPage")
 
 // Auth Pages
-import LoginPage from "@/pages/auth/LoginPage"
-import SignupPage from "@/pages/auth/SignupPage"
-import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage"
-import ResetPasswordPage from "@/pages/auth/ResetPasswordPage"
-import VerifyEmailPage from "@/pages/auth/VerifyEmailPage"
-import InviteAcceptPage from "@/pages/auth/InviteAcceptPage"
+const LoginPage = lazyPage("pages/auth/LoginPage")
+const SignupPage = lazyPage("pages/auth/SignupPage")
+const ForgotPasswordPage = lazyPage("pages/auth/ForgotPasswordPage")
+const ResetPasswordPage = lazyPage("pages/auth/ResetPasswordPage")
+const VerifyEmailPage = lazyPage("pages/auth/VerifyEmailPage")
+const InviteAcceptPage = lazyPage("pages/auth/InviteAcceptPage")
 
 // Static QR Pages
-import StaticGeneratePage from "@/pages/static-qr/StaticGeneratePage"
+const StaticGeneratePage = lazyPage("pages/static-qr/StaticGeneratePage")
 
 // Scan / Landing Pages (no layout, public)
-import LandingPage from "@/pages/landing/LandingPage"
-import PasswordPage from "@/pages/scan/PasswordPage"
-import ExpiredPage from "@/pages/scan/ExpiredPage"
+const LandingPage = lazyPage("pages/landing/LandingPage")
+const PasswordPage = lazyPage("pages/scan/PasswordPage")
+const ExpiredPage = lazyPage("pages/scan/ExpiredPage")
 
 // Dashboard Pages
-import DashboardPage from "@/pages/dashboard/DashboardPage"
-import MyQRCodesPage from "@/pages/dashboard/MyQRCodesPage"
-import CreateQRPage from "@/pages/dashboard/CreateQRPage"
-import QRAnalyticsPage from "@/pages/dashboard/QRAnalyticsPage"
-import QRDetailPage from "@/pages/dashboard/QRDetailPage"
-import GlobalAnalyticsPage from "@/pages/dashboard/GlobalAnalyticsPage"
-import BulkGeneratePage from "@/pages/dashboard/BulkGeneratePage"
-import TeamPage from "@/pages/dashboard/TeamPage"
-import APIKeysPage from "@/pages/dashboard/APIKeysPage"
-import OAuthAuthorizePage from "@/pages/dashboard/OAuthAuthorizePage"
-import DomainsPage from "@/pages/dashboard/DomainsPage"
-import PlacesPage from "@/pages/dashboard/PlacesPage"
-import ActivityPage from "@/pages/dashboard/ActivityPage"
-import SsoPage from "@/pages/dashboard/SsoPage"
-import ClientsPage from "@/pages/dashboard/ClientsPage"
-import ClientReportPage from "@/pages/landing/ClientReportPage"
-import BillingPage from "@/pages/dashboard/BillingPage"
-import ReferralsPage from "@/pages/dashboard/ReferralsPage"
-import SettingsPage from "@/pages/dashboard/SettingsPage"
-import UserReportPage from "@/pages/dashboard/UserReportPage"
-import SupportPage from "@/pages/dashboard/SupportPage"
-import TicketThreadPage from "@/pages/dashboard/TicketThreadPage"
-import SmartRoutingPage from "@/pages/dashboard/SmartRoutingPage"
-import ABTestPage from "@/pages/dashboard/ABTestPage"
-import QRSettingsPage from "@/pages/dashboard/QRSettingsPage"
-import WebhooksPage from "@/pages/dashboard/WebhooksPage"
+const DashboardLayout = lazyPage("components/layout/DashboardLayout", "DashboardLayout")
+const DashboardPage = lazyPage("pages/dashboard/DashboardPage")
+const MyQRCodesPage = lazyPage("pages/dashboard/MyQRCodesPage")
+const CreateQRPage = lazyPage("pages/dashboard/CreateQRPage")
+const QRAnalyticsPage = lazyPage("pages/dashboard/QRAnalyticsPage")
+const QRDetailPage = lazyPage("pages/dashboard/QRDetailPage")
+const GlobalAnalyticsPage = lazyPage("pages/dashboard/GlobalAnalyticsPage")
+const BulkGeneratePage = lazyPage("pages/dashboard/BulkGeneratePage")
+const TeamPage = lazyPage("pages/dashboard/TeamPage")
+const APIKeysPage = lazyPage("pages/dashboard/APIKeysPage")
+const OAuthAuthorizePage = lazyPage("pages/dashboard/OAuthAuthorizePage")
+const DomainsPage = lazyPage("pages/dashboard/DomainsPage")
+const PlacesPage = lazyPage("pages/dashboard/PlacesPage")
+const ActivityPage = lazyPage("pages/dashboard/ActivityPage")
+const SsoPage = lazyPage("pages/dashboard/SsoPage")
+const ClientsPage = lazyPage("pages/dashboard/ClientsPage")
+const ClientReportPage = lazyPage("pages/landing/ClientReportPage")
+const BillingPage = lazyPage("pages/dashboard/BillingPage")
+const ReferralsPage = lazyPage("pages/dashboard/ReferralsPage")
+const SettingsPage = lazyPage("pages/dashboard/SettingsPage")
+const UserReportPage = lazyPage("pages/dashboard/UserReportPage")
+const SupportPage = lazyPage("pages/dashboard/SupportPage")
+const TicketThreadPage = lazyPage("pages/dashboard/TicketThreadPage")
+const SmartRoutingPage = lazyPage("pages/dashboard/SmartRoutingPage")
+const ABTestPage = lazyPage("pages/dashboard/ABTestPage")
+const QRSettingsPage = lazyPage("pages/dashboard/QRSettingsPage")
+const WebhooksPage = lazyPage("pages/dashboard/WebhooksPage")
 
 // Admin Pages
-import AdminLoginPage from "@/pages/admin/AdminLoginPage"
-import AdminDashboardPage from "@/pages/admin/AdminDashboardPage"
-import AdminUsersPage from "@/pages/admin/AdminUsersPage"
-import AdminUserDetailPage from "@/pages/admin/AdminUserDetailPage"
-import AdminQRCodesPage from "@/pages/admin/AdminQRCodesPage"
-import AdminAnalyticsPage from "@/pages/admin/AdminAnalyticsPage"
-import AdminRevenuePage from "@/pages/admin/AdminRevenuePage"
-import AdminCouponsPage from "@/pages/admin/AdminCouponsPage"
-import AdminReferralsPage from "@/pages/admin/AdminReferralsPage"
-import AdminStoragePage from "@/pages/admin/AdminStoragePage"
-import AdminAuditPage from "@/pages/admin/AdminAuditPage"
-import AdminSubscriptionsPage from "@/pages/admin/AdminSubscriptionsPage"
-import AdminPaymentsPage from "@/pages/admin/AdminPaymentsPage"
-import AdminAbusePage from "@/pages/admin/AdminAbusePage"
-import AdminEmailPage from "@/pages/admin/AdminEmailPage"
-import AdminBroadcastPage from "@/pages/admin/AdminBroadcastPage"
-import AdminSettingsPage from "@/pages/admin/AdminSettingsPage"
-import AdminChangelogPage from "@/pages/admin/AdminChangelogPage"
-import AdminCareersPage from "@/pages/admin/AdminCareersPage"
-import AdminSupportPage from "@/pages/admin/AdminSupportPage"
+const AdminLayout = lazyPage("components/layout/AdminLayout", "AdminLayout")
+const AdminLoginPage = lazyPage("pages/admin/AdminLoginPage")
+const AdminDashboardPage = lazyPage("pages/admin/AdminDashboardPage")
+const AdminUsersPage = lazyPage("pages/admin/AdminUsersPage")
+const AdminUserDetailPage = lazyPage("pages/admin/AdminUserDetailPage")
+const AdminQRCodesPage = lazyPage("pages/admin/AdminQRCodesPage")
+const AdminAnalyticsPage = lazyPage("pages/admin/AdminAnalyticsPage")
+const AdminRevenuePage = lazyPage("pages/admin/AdminRevenuePage")
+const AdminCouponsPage = lazyPage("pages/admin/AdminCouponsPage")
+const AdminReferralsPage = lazyPage("pages/admin/AdminReferralsPage")
+const AdminStoragePage = lazyPage("pages/admin/AdminStoragePage")
+const AdminAuditPage = lazyPage("pages/admin/AdminAuditPage")
+const AdminSubscriptionsPage = lazyPage("pages/admin/AdminSubscriptionsPage")
+const AdminPaymentsPage = lazyPage("pages/admin/AdminPaymentsPage")
+const AdminAbusePage = lazyPage("pages/admin/AdminAbusePage")
+const AdminEmailPage = lazyPage("pages/admin/AdminEmailPage")
+const AdminBroadcastPage = lazyPage("pages/admin/AdminBroadcastPage")
+const AdminSettingsPage = lazyPage("pages/admin/AdminSettingsPage")
+const AdminChangelogPage = lazyPage("pages/admin/AdminChangelogPage")
+const AdminCareersPage = lazyPage("pages/admin/AdminCareersPage")
+const AdminSupportPage = lazyPage("pages/admin/AdminSupportPage")
 
 function ScrollToTop() {
   const location = useLocation()
@@ -173,6 +182,166 @@ function AnalyticsTracker() {
   return null
 }
 
+const ROUTES = (
+  <>
+    {/* Auth Pages (no layout) — redirect to dashboard if already logged in */}
+    <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+    <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
+    <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
+    <Route path="/reset-password" element={<GuestRoute><ResetPasswordPage /></GuestRoute>} />
+    <Route path="/verify-email" element={<GuestRoute><VerifyEmailPage /></GuestRoute>} />
+    <Route path="/invite/:token" element={<InviteAcceptPage />} />
+
+    {/* Marketing Layout */}
+    <Route element={<MarketingLayout />}>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/features" element={<FeaturesPage />} />
+      <Route path="/dynamic-qr" element={<DynamicQRPage />} />
+      <Route path="/faq" element={<FAQPage />} />
+      <Route path="/use-cases" element={<UseCasesPage />} />
+      <Route path="/use-cases/:slug" element={<IndustryPage />} />
+      <Route path="/api-docs" element={<APIDocsPage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/blog" element={<BlogPage />} />
+      <Route path="/blog/:slug" element={<BlogPostPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/cookie-policy" element={<CookiePolicyPage />} />
+      <Route path="/gdpr" element={<GDPRPage />} />
+      <Route path="/refund-policy" element={<RefundPolicyPage />} />
+      <Route path="/delivery-policy" element={<DeliveryPolicyPage />} />
+      <Route path="/changelog" element={<ChangelogPage />} />
+      <Route path="/careers" element={<CareersPage />} />
+      <Route path="/scanner" element={<QRScannerPage />} />
+      <Route path="/generate" element={<StaticGeneratePage />} />
+      <Route path="/generate/url" element={<StaticGeneratePage />} />
+      <Route path="/generate/wifi" element={<StaticGeneratePage />} />
+      <Route path="/generate/whatsapp" element={<StaticGeneratePage />} />
+      <Route path="/generate/instagram" element={<StaticGeneratePage />} />
+      <Route path="/generate/upi" element={<StaticGeneratePage />} />
+      <Route path="/generate/sms" element={<StaticGeneratePage />} />
+      <Route path="/generate/phone" element={<StaticGeneratePage />} />
+      <Route path="/generate/vcard" element={<StaticGeneratePage />} />
+      <Route path="/generate/email" element={<StaticGeneratePage />} />
+      <Route path="/generate/location" element={<StaticGeneratePage />} />
+      <Route path="/generate/youtube" element={<StaticGeneratePage />} />
+      <Route path="/generate/text" element={<StaticGeneratePage />} />
+      <Route path="/qr-codes" element={<QRTypesHubPage />} />
+      <Route path="/qr-codes/:slug" element={<QRTypePage />} />
+      <Route path="/compare" element={<CompareHubPage />} />
+      <Route path="/compare/:slug" element={<ComparePage />} />
+    </Route>
+
+    {/* Dashboard Layout */}
+    <Route path="/app" element={<DashboardLayout />}>
+      <Route index element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="dashboard" element={<DashboardPage />} />
+      <Route path="qr-codes" element={<MyQRCodesPage />} />
+      <Route path="create" element={<CreateQRPage />} />
+      <Route path="qr/:id" element={<QRDetailPage />} />
+      <Route path="qr/:id/analytics" element={<QRAnalyticsPage />} />
+      <Route path="qr/:id/edit" element={<CreateQRPage />} />
+      <Route path="qr/:id/smart-routing" element={<SmartRoutingPage />} />
+      <Route path="qr/:id/ab-test" element={<ABTestPage />} />
+      <Route path="qr/:id/settings" element={<QRSettingsPage />} />
+      <Route path="analytics" element={<GlobalAnalyticsPage />} />
+      <Route path="places" element={<PlacesPage />} />
+      <Route path="bulk-generate" element={<BulkGeneratePage />} />
+      <Route path="team" element={<TeamPage />} />
+      <Route path="api-keys" element={<APIKeysPage />} />
+      <Route path="oauth/authorize" element={<OAuthAuthorizePage />} />
+      <Route path="webhooks" element={<WebhooksPage />} />
+      <Route path="domains" element={<DomainsPage />} />
+      <Route path="activity" element={<ActivityPage />} />
+      <Route path="sso" element={<SsoPage />} />
+      <Route path="clients" element={<ClientsPage />} />
+      <Route path="billing" element={<BillingPage />} />
+      <Route path="referrals" element={<ReferralsPage />} />
+      <Route path="settings" element={<SettingsPage />} />
+      <Route path="report" element={<UserReportPage />} />
+      <Route path="support" element={<SupportPage />} />
+      <Route path="support/:id" element={<TicketThreadPage />} />
+    </Route>
+
+    {/* QR Landing / Scan pages (public, no layout) */}
+    {/* An agency's share report: the agency's brand, never GenXQR's. */}
+    <Route path="/l/report/:token" element={<ClientReportPage />} />
+    <Route path="/l/:slug" element={<LandingPage />} />
+    <Route path="/r/:slug/password" element={<PasswordPage />} />
+    <Route path="/r/:slug/expired" element={<ExpiredPage />} />
+
+    {/* Admin login (no layout, no auth guard — role is checked after login) */}
+    <Route path="/admin/login" element={<AdminLoginPage />} />
+
+    {/* Admin Panel (AdminLayout + AdminRoute guard) */}
+    <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+      <Route index element={<AdminDashboardPage />} />
+      <Route path="users" element={<AdminUsersPage />} />
+      <Route path="users/:id" element={<AdminUserDetailPage />} />
+      <Route path="qr-codes" element={<AdminQRCodesPage />} />
+      <Route path="analytics" element={<AdminAnalyticsPage />} />
+      <Route path="revenue" element={<AdminRevenuePage />} />
+      <Route path="coupons" element={<AdminCouponsPage />} />
+      <Route path="referrals" element={<AdminReferralsPage />} />
+      <Route path="storage" element={<AdminStoragePage />} />
+      <Route path="abuse" element={<AdminAbusePage />} />
+      <Route path="email" element={<AdminEmailPage />} />
+      <Route path="broadcast" element={<AdminBroadcastPage />} />
+      <Route path="settings" element={<AdminSettingsPage />} />
+      <Route path="changelog" element={<AdminChangelogPage />} />
+      <Route path="careers" element={<AdminCareersPage />} />
+      <Route path="audit" element={<AdminAuditPage />} />
+      <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
+      <Route path="payments" element={<AdminPaymentsPage />} />
+      <Route path="support" element={<AdminSupportPage />} />
+    </Route>
+
+    {/* Catch-all: a real 404 page (prerendered to dist/404.html and served
+        with a 404 status by nginx) instead of silently redirecting home. */}
+    <Route element={<MarketingLayout />}>
+      <Route path="*" element={<NotFoundPage />} />
+    </Route>
+  </>
+)
+
+const ROUTE_OBJECTS = createRoutesFromElements(ROUTES)
+
+/** The lazy pages in a route's element, including one inside a guard (<GuestRoute>). */
+function lazyPagesIn(node: ReactNode): LazyPage[] {
+  return Children.toArray(node).flatMap((child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return []
+    return [...(isLazyPage(child.type) ? [child.type] : []), ...lazyPagesIn(child.props.children)]
+  })
+}
+
+/** The layout and page a path will show, read from the route table itself. */
+export function pagesFor(pathname: string): LazyPage[] {
+  return (matchRoutes(ROUTE_OBJECTS, pathname) ?? []).flatMap((match) => lazyPagesIn(match.route.element))
+}
+
+export function preloadRoute(pathname: string): Promise<unknown> {
+  return Promise.all(pagesFor(pathname).map((page) => page.preload()))
+}
+
+/**
+ * Starts downloading a page when somebody points at, touches or tabs to a link to
+ * it, so it is usually there by the time the click lands. Failures are ignored:
+ * the click tries again and reports them.
+ */
+function usePreloadOnIntent() {
+  useEffect(() => {
+    const onIntent = (event: Event) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null
+      if (link?.href && link.origin === window.location.origin) preloadRoute(link.pathname).catch(() => {})
+    }
+    const events = ["pointerover", "touchstart", "focusin"] as const
+    events.forEach((name) => document.addEventListener(name, onIntent, { passive: true }))
+    return () => events.forEach((name) => document.removeEventListener(name, onIntent))
+  }, [])
+}
+
 /**
  * Every route in the app, without a router around them.
  *
@@ -182,137 +351,25 @@ function AnalyticsTracker() {
  * that prerenders to the catch-all redirect while working fine in the browser.
  */
 export function AppRoutes() {
+  const { pathname } = useLocation()
+
   return (
     <>
       <ScrollToTop />
       <AnalyticsTracker />
       <ConsentBanner />
-      <Routes>
-        {/* Auth Pages (no layout) — redirect to dashboard if already logged in */}
-        <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
-        <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
-        <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
-        <Route path="/reset-password" element={<GuestRoute><ResetPasswordPage /></GuestRoute>} />
-        <Route path="/verify-email" element={<GuestRoute><VerifyEmailPage /></GuestRoute>} />
-        <Route path="/invite/:token" element={<InviteAcceptPage />} />
-
-        {/* Marketing Layout */}
-        <Route element={<MarketingLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/features" element={<FeaturesPage />} />
-          <Route path="/dynamic-qr" element={<DynamicQRPage />} />
-          <Route path="/faq" element={<FAQPage />} />
-          <Route path="/use-cases" element={<UseCasesPage />} />
-          <Route path="/use-cases/:slug" element={<IndustryPage />} />
-          <Route path="/api-docs" element={<APIDocsPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/blog" element={<BlogPage />} />
-          <Route path="/blog/:slug" element={<BlogPostPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/cookie-policy" element={<CookiePolicyPage />} />
-          <Route path="/gdpr" element={<GDPRPage />} />
-          <Route path="/refund-policy" element={<RefundPolicyPage />} />
-          <Route path="/delivery-policy" element={<DeliveryPolicyPage />} />
-          <Route path="/changelog" element={<ChangelogPage />} />
-          <Route path="/careers" element={<CareersPage />} />
-          <Route path="/scanner" element={<QRScannerPage />} />
-          <Route path="/generate" element={<StaticGeneratePage />} />
-          <Route path="/generate/url" element={<StaticGeneratePage />} />
-          <Route path="/generate/wifi" element={<StaticGeneratePage />} />
-          <Route path="/generate/whatsapp" element={<StaticGeneratePage />} />
-          <Route path="/generate/instagram" element={<StaticGeneratePage />} />
-          <Route path="/generate/upi" element={<StaticGeneratePage />} />
-          <Route path="/generate/sms" element={<StaticGeneratePage />} />
-          <Route path="/generate/phone" element={<StaticGeneratePage />} />
-          <Route path="/generate/vcard" element={<StaticGeneratePage />} />
-          <Route path="/generate/email" element={<StaticGeneratePage />} />
-          <Route path="/generate/location" element={<StaticGeneratePage />} />
-          <Route path="/generate/youtube" element={<StaticGeneratePage />} />
-          <Route path="/generate/text" element={<StaticGeneratePage />} />
-          <Route path="/qr-codes" element={<QRTypesHubPage />} />
-          <Route path="/qr-codes/:slug" element={<QRTypePage />} />
-          <Route path="/compare" element={<CompareHubPage />} />
-          <Route path="/compare/:slug" element={<ComparePage />} />
-        </Route>
-
-        {/* Dashboard Layout */}
-        <Route path="/app" element={<DashboardLayout />}>
-          <Route index element={<Navigate to="/app/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="qr-codes" element={<MyQRCodesPage />} />
-          <Route path="create" element={<CreateQRPage />} />
-          <Route path="qr/:id" element={<QRDetailPage />} />
-          <Route path="qr/:id/analytics" element={<QRAnalyticsPage />} />
-          <Route path="qr/:id/edit" element={<CreateQRPage />} />
-          <Route path="qr/:id/smart-routing" element={<SmartRoutingPage />} />
-          <Route path="qr/:id/ab-test" element={<ABTestPage />} />
-          <Route path="qr/:id/settings" element={<QRSettingsPage />} />
-          <Route path="analytics" element={<GlobalAnalyticsPage />} />
-          <Route path="places" element={<PlacesPage />} />
-          <Route path="bulk-generate" element={<BulkGeneratePage />} />
-          <Route path="team" element={<TeamPage />} />
-          <Route path="api-keys" element={<APIKeysPage />} />
-          <Route path="oauth/authorize" element={<OAuthAuthorizePage />} />
-          <Route path="webhooks" element={<WebhooksPage />} />
-          <Route path="domains" element={<DomainsPage />} />
-          <Route path="activity" element={<ActivityPage />} />
-          <Route path="sso" element={<SsoPage />} />
-          <Route path="clients" element={<ClientsPage />} />
-          <Route path="billing" element={<BillingPage />} />
-          <Route path="referrals" element={<ReferralsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="report" element={<UserReportPage />} />
-          <Route path="support" element={<SupportPage />} />
-          <Route path="support/:id" element={<TicketThreadPage />} />
-        </Route>
-
-        {/* QR Landing / Scan pages (public, no layout) */}
-        {/* An agency's share report: the agency's brand, never GenXQR's. */}
-        <Route path="/l/report/:token" element={<ClientReportPage />} />
-        <Route path="/l/:slug" element={<LandingPage />} />
-        <Route path="/r/:slug/password" element={<PasswordPage />} />
-        <Route path="/r/:slug/expired" element={<ExpiredPage />} />
-
-        {/* Admin login (no layout, no auth guard — role is checked after login) */}
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-
-        {/* Admin Panel (AdminLayout + AdminRoute guard) */}
-        <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-          <Route index element={<AdminDashboardPage />} />
-          <Route path="users" element={<AdminUsersPage />} />
-          <Route path="users/:id" element={<AdminUserDetailPage />} />
-          <Route path="qr-codes" element={<AdminQRCodesPage />} />
-          <Route path="analytics" element={<AdminAnalyticsPage />} />
-          <Route path="revenue" element={<AdminRevenuePage />} />
-          <Route path="coupons" element={<AdminCouponsPage />} />
-          <Route path="referrals" element={<AdminReferralsPage />} />
-          <Route path="storage" element={<AdminStoragePage />} />
-          <Route path="abuse" element={<AdminAbusePage />} />
-          <Route path="email" element={<AdminEmailPage />} />
-          <Route path="broadcast" element={<AdminBroadcastPage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
-          <Route path="changelog" element={<AdminChangelogPage />} />
-          <Route path="careers" element={<AdminCareersPage />} />
-          <Route path="audit" element={<AdminAuditPage />} />
-          <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
-          <Route path="payments" element={<AdminPaymentsPage />} />
-          <Route path="support" element={<AdminSupportPage />} />
-        </Route>
-
-        {/* Catch-all: a real 404 page (prerendered to dist/404.html and served
-            with a 404 status by nginx) instead of silently redirecting home. */}
-        <Route element={<MarketingLayout />}>
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
+      <PageErrorBoundary path={pathname}>
+        <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+          <Routes>{ROUTES}</Routes>
+        </Suspense>
+      </PageErrorBoundary>
     </>
   )
 }
 
 function App() {
+  usePreloadOnIntent()
+
   return (
     <BrowserRouter>
       <AppRoutes />

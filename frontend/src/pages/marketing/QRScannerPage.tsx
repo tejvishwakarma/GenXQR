@@ -9,10 +9,10 @@ import { FaqAccordion } from "@/components/marketing/FaqAccordion"
 import { GuideSections, faqJsonLd } from "@/components/marketing/GuideContent"
 import { SCANNER_FAQS, SCANNER_SECTIONS } from "@/content/scanner-guide"
 import {
-  decodeImageData, parseQRData, readCodes,
+  parseQRData,
   type ParsedQR, type ParsedVCard, type ParsedWiFi, type ParsedURL,
   type ParsedSMS, type ParsedTel, type ParsedEmail, type ParsedWhatsApp, type ParsedText, type ParsedUPI,
-} from "@/lib/qrDecode"
+} from "@/lib/qrParse"
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,6 +31,15 @@ const SCANNER_JSON_LD = [
   },
   faqJsonLd(SCANNER_FAQS),
 ]
+
+/**
+ * The part that reads pictures (jsQR), fetched once the page is on screen rather
+ * than before: it is most of this page's script. Repeat calls share one download.
+ */
+const loadReader = () => import("@/lib/qrDecode")
+type Reader = Awaited<ReturnType<typeof loadReader>>
+
+const READER_FAILED = "The scanner didn't finish loading. Check your internet connection, then refresh this page."
 
 interface ScanResult {
   text: string
@@ -412,6 +421,12 @@ export default function QRScannerPage() {
   // Goes up with every scan, so a slow picture can't replace the result of a later one
   const scanIdRef = useRef(0)
   const outcomeRef = useRef<HTMLDivElement>(null)
+  const readerRef = useRef<Reader | null>(null)
+
+  // Have it ready before anybody scans. If this fails, the scan itself retries and says so.
+  useEffect(() => {
+    loadReader().catch(() => {})
+  }, [])
 
   // ── Camera ────────────────────────────────────────────────────────────────
 
@@ -433,7 +448,8 @@ export default function QRScannerPage() {
     const canvas = canvasRef.current
 
     // Wait until the video has real dimensions (readyState ≥ HAVE_CURRENT_DATA)
-    if (!video || !canvas || video.readyState < 2 || video.videoWidth === 0) {
+    const reader = readerRef.current
+    if (!reader || !video || !canvas || video.readyState < 2 || video.videoWidth === 0) {
       rafRef.current = requestAnimationFrame(tickScan)
       return
     }
@@ -446,7 +462,7 @@ export default function QRScannerPage() {
     ctx.drawImage(video, 0, 0)
 
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const decoded = decodeImageData(imageData)
+    const decoded = reader.decodeImageData(imageData)
 
     if (decoded) {
       setResults([{ text: decoded, timestamp: new Date() }])
@@ -468,6 +484,13 @@ export default function QRScannerPage() {
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setError("Your browser does not support camera access. Try Chrome or Firefox over HTTPS.")
+      return
+    }
+
+    try {
+      readerRef.current = await loadReader()
+    } catch {
+      setError(READER_FAILED)
       return
     }
 
@@ -541,10 +564,15 @@ export default function QRScannerPage() {
 
     let texts: string[] = []
     let failure = "No QR code found in this image. Try a clearer or higher-resolution photo."
-    try {
-      texts = await readCodes(await loadImage(file))
-    } catch {
-      failure = "Could not load the image. The file may be corrupt."
+    const reader = await loadReader().catch(() => null)
+    if (!reader) {
+      failure = READER_FAILED
+    } else {
+      try {
+        texts = await reader.readCodes(await loadImage(file))
+      } catch {
+        failure = "Could not load the image. The file may be corrupt."
+      }
     }
     if (id !== scanIdRef.current) return
 

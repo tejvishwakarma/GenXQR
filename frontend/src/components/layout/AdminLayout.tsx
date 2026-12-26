@@ -3,7 +3,7 @@ import {
   QrCode, LayoutDashboard, Users, BarChart3, DollarSign,
   HardDrive, ScrollText, LogOut, Shield, Menu, X,
   CreditCard, AlertOctagon, Mail, Send, Settings, HeadphonesIcon, Receipt, Briefcase, Ticket, Gift } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { cn } from "@/lib/utils"
 import { apiFetch, clearClientSession, fetchUnresolvedAbuseCount, fetchOpenSupportTicketCount, fetchNewApplicationCount, fetchNewContactMessageCount } from "@/lib/api"
@@ -194,7 +194,9 @@ export function AdminLayout() {
         </header>
 
         <main className="flex-1 min-w-0 p-6">
-          <Outlet />
+          <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
