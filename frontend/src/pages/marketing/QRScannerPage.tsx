@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, Upload, AlertCircle, CheckCircle2, X, ExternalLink, Copy, FlipHorizontal, Wifi, Phone, Mail, MessageSquare, User, MapPin, Globe, Lock, Eye, EyeOff, Download, FileText, IndianRupee } from "lucide-react"
+import { ArrowRight, Camera, Upload, AlertCircle, CheckCircle2, X, ExternalLink, Copy, FlipHorizontal, Wifi, Phone, Mail, MessageSquare, User, MapPin, Globe, Lock, Eye, EyeOff, Download, FileText, IndianRupee, ClipboardPaste, LoaderCircle } from "lucide-react"
 import React, { useRef, useState, useEffect, useCallback } from "react"
 import { Link } from "react-router-dom"
 import { SEOMeta } from "@/components/SEOMeta"
@@ -9,7 +9,7 @@ import { FaqAccordion } from "@/components/marketing/FaqAccordion"
 import { GuideSections, faqJsonLd } from "@/components/marketing/GuideContent"
 import { SCANNER_FAQS, SCANNER_SECTIONS } from "@/content/scanner-guide"
 import {
-  decodeImageData, parseQRData,
+  decodeImageData, parseQRData, readCodes,
   type ParsedQR, type ParsedVCard, type ParsedWiFi, type ParsedURL,
   type ParsedSMS, type ParsedTel, type ParsedEmail, type ParsedWhatsApp, type ParsedText, type ParsedUPI,
 } from "@/lib/qrDecode"
@@ -35,6 +35,36 @@ const SCANNER_JSON_LD = [
 interface ScanResult {
   text: string
   timestamp: Date
+}
+
+const NO_IMAGE_PASTED = "There's no picture on your clipboard. Take a screenshot or copy a picture, then paste again."
+const PASTE_BLOCKED = "Your browser didn't let this page read the clipboard. Press Ctrl+V (⌘V on a Mac), or upload the picture instead."
+
+/** One line that tells codes apart. A WiFi password stays hidden, as it is in the details window. */
+function summarize(data: ParsedQR): string {
+  switch (data.type) {
+    case "vcard":    return data.fullName ?? data.org ?? data.phones[0] ?? data.emails[0] ?? "Contact"
+    case "wifi":     return data.ssid
+    case "url":
+    case "whatsapp": return data.url
+    case "sms":
+    case "tel":      return data.phone
+    case "email":    return data.address
+    case "upi":      return data.name ? `${data.name} (${data.upiId})` : data.upiId
+    case "text":     return data.text
+  }
+}
+
+async function loadImage(file: Blob): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    return img
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 // ── Local presentational primitive ─────────────────────────────────────────
@@ -364,9 +394,11 @@ function ScanResultModal({ result, onClose, onClear }: { result: ScanResult; onC
 
 export default function QRScannerPage() {
   const [mode, setMode] = useState<ScanMode>("idle")
-  const [result, setResult] = useState<ScanResult | null>(null)
+  const [results, setResults] = useState<ScanResult[]>([])
+  /** Which result the details window shows; null when it is closed. */
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [showModal, setShowModal] = useState(false)
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment")
   const [dragOver, setDragOver] = useState(false)
 
@@ -377,6 +409,9 @@ export default function QRScannerPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   // Prevents the RAF loop continuing after a result or stop
   const scanningRef = useRef(false)
+  // Goes up with every scan, so a slow picture can't replace the result of a later one
+  const scanIdRef = useRef(0)
+  const outcomeRef = useRef<HTMLDivElement>(null)
 
   // ── Camera ────────────────────────────────────────────────────────────────
 
@@ -414,8 +449,8 @@ export default function QRScannerPage() {
     const decoded = decodeImageData(imageData)
 
     if (decoded) {
-      setResult({ text: decoded, timestamp: new Date() })
-      setShowModal(true)
+      setResults([{ text: decoded, timestamp: new Date() }])
+      setOpenIndex(0)
       stopCamera()
       setMode("idle")
       return
@@ -426,8 +461,10 @@ export default function QRScannerPage() {
 
   const startCamera = useCallback(async (facing: "environment" | "user") => {
     stopCamera()
+    scanIdRef.current++
+    setReading(false)
     setError(null)
-    setResult(null)
+    setResults([])
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setError("Your browser does not support camera access. Try Chrome or Firefox over HTTPS.")
@@ -487,52 +524,82 @@ export default function QRScannerPage() {
     setFacingMode((prev) => (prev === "environment" ? "user" : "environment"))
   }
 
-  // ── Upload ────────────────────────────────────────────────────────────────
+  // ── Upload and paste ──────────────────────────────────────────────────────
 
-  const processFile = (file: File) => {
+  const readImage = useCallback(async (file: Blob) => {
     if (!file.type.startsWith("image/")) {
       setError("Please upload a valid image file (PNG, JPG, WEBP).")
       return
     }
+    stopCamera()
+    const id = ++scanIdRef.current
+    setMode("upload")
     setError(null)
-    setResult(null)
+    setResults([])
+    setOpenIndex(null)
+    setReading(true)
 
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const src = e.target?.result as string
-      const img = new Image()
-      img.onload = () => {
-        const offscreen = document.createElement("canvas")
-        // Cap at 1024px — jsQR accuracy peaks here; larger just wastes CPU
-        const MAX = 1024
-        const scale = Math.min(1, MAX / Math.max(img.width, img.height))
-        offscreen.width = Math.round(img.width * scale)
-        offscreen.height = Math.round(img.height * scale)
+    let texts: string[] = []
+    let failure = "No QR code found in this image. Try a clearer or higher-resolution photo."
+    try {
+      texts = await readCodes(await loadImage(file))
+    } catch {
+      failure = "Could not load the image. The file may be corrupt."
+    }
+    if (id !== scanIdRef.current) return
 
-        const ctx = offscreen.getContext("2d", { willReadFrequently: true })!
-        ctx.drawImage(img, 0, 0, offscreen.width, offscreen.height)
-        const imageData = ctx.getImageData(0, 0, offscreen.width, offscreen.height)
+    setReading(false)
+    if (texts.length === 0) {
+      setError(failure)
+      return
+    }
+    const timestamp = new Date()
+    setResults(texts.map((text) => ({ text, timestamp })))
+    // One code opens at once; with several, the person picks from the list.
+    if (texts.length === 1) setOpenIndex(0)
+    setMode("idle")
+  }, [stopCamera])
 
-        const decoded = decodeImageData(imageData)
-        if (decoded) {
-          setResult({ text: decoded, timestamp: new Date() })
-          setShowModal(true)
-          setMode("idle")
-        } else {
-          setError("No QR code found in this image. Try a clearer or higher-resolution photo.")
+  // Ctrl+V / ⌘V anywhere on the page
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]")) return
+      const image = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"))
+      if (image) readImage(image)
+      else setError(NO_IMAGE_PASTED)
+    }
+    window.addEventListener("paste", onPaste)
+    return () => window.removeEventListener("paste", onPaste)
+  }, [readImage])
+
+  const handlePasteButton = async () => {
+    if (!navigator.clipboard?.read) {
+      setError(PASTE_BLOCKED)
+      return
+    }
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((t) => t.startsWith("image/"))
+        if (type) {
+          readImage(await item.getType(type))
+          return
         }
       }
-      img.onerror = () => setError("Could not load the image. The file may be corrupt.")
-      img.src = src
+      setError(NO_IMAGE_PASTED)
+    } catch (err) {
+      // Chrome also throws when the clipboard is empty; only a refusal needs the other message.
+      setError(err instanceof DOMException && err.name === "NotAllowedError" ? PASTE_BLOCKED : NO_IMAGE_PASTED)
     }
-    reader.onerror = () => setError("Could not read the file.")
-    reader.readAsDataURL(file)
-    setMode("upload")
   }
+
+  // A paste works from anywhere on this long page, so bring its outcome into view.
+  useEffect(() => {
+    if (reading || error || results.length > 1) outcomeRef.current?.scrollIntoView({ block: "nearest" })
+  }, [reading, error, results])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) processFile(file)
+    if (file) readImage(file)
     e.target.value = ""
   }
 
@@ -540,15 +607,17 @@ export default function QRScannerPage() {
     e.preventDefault()
     setDragOver(false)
     const file = e.dataTransfer.files?.[0]
-    if (file) processFile(file)
+    if (file) readImage(file)
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
   const handleClear = () => {
-    setResult(null)
+    scanIdRef.current++
+    setReading(false)
+    setResults([])
     setError(null)
-    setShowModal(false)
+    setOpenIndex(null)
     stopCamera()
     setMode("idle")
   }
@@ -579,7 +648,7 @@ export default function QRScannerPage() {
 
           {/* ── Camera panel ── */}
           <MktCard interactive={false} className="p-0 overflow-hidden">
-            <div className="min-h-[400px] flex flex-col items-center justify-center relative bg-paper">
+            <div className="min-h-[400px] h-full flex flex-col items-center justify-center relative bg-paper">
 
               {/* Live video */}
               <video
@@ -635,13 +704,13 @@ export default function QRScannerPage() {
           </MktCard>
 
           {/* ── Right panel: upload + result ── */}
-          <div className="space-y-6 flex flex-col">
+          <div className="min-w-0 space-y-6 flex flex-col">
 
             {/* Upload dropzone */}
             <MktCard interactive={false} className="p-6 flex-1 flex flex-col">
               <h3 className="text-ink font-semibold mb-4 flex items-center gap-2">
                 <Upload size={18} className="text-accent" />
-                Upload Image
+                Upload or Paste an Image
               </h3>
               <div
                 role="button"
@@ -671,40 +740,90 @@ export default function QRScannerPage() {
                 className="hidden"
                 onChange={handleFileChange}
               />
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                <ActionButton onClick={handlePasteButton}>
+                  <ClipboardPaste size={14} /> Paste Image
+                </ActionButton>
+                <p className="hidden [@media(hover:hover)]:block text-ink-faint text-xs">
+                  or press Ctrl+V (⌘V on a Mac)
+                </p>
+              </div>
             </MktCard>
 
-            {/* Result / error card */}
-            {error ? (
-              <MktCard interactive={false} className="p-6 border-red-500/30 bg-red-500/5 flex items-start gap-3">
-                <AlertCircle className="text-red-500 mt-0.5 shrink-0" size={20} />
-                <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
-              </MktCard>
-            ) : result ? (
-              <MktCard interactive={false} className="p-6 border-accent/30 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className={`flex items-center gap-2 font-semibold text-sm ${TYPE_CONFIG[parseQRData(result.text).type].color}`}>
-                    <CheckCircle2 size={16} className="text-emerald-500" />
-                    <span className="text-ink">{TYPE_CONFIG[parseQRData(result.text).type].label} Decoded</span>
+            {/* Outcome: error, progress, result(s), or the empty state */}
+            <div ref={outcomeRef} className="scroll-mt-24 scroll-mb-6 flex flex-col gap-6">
+              <p role="status" className="sr-only">
+                {reading ? "Reading image" : results.length === 1 ? "1 QR code found" : results.length > 1 ? `${results.length} QR codes found` : ""}
+              </p>
+
+              {error && (
+                <MktCard interactive={false} className="p-6 border-red-500/30 bg-red-500/5 flex items-start gap-3">
+                  <AlertCircle className="text-red-500 mt-0.5 shrink-0" size={20} />
+                  <p role="alert" className="text-red-600 dark:text-red-400 text-sm">{error}</p>
+                </MktCard>
+              )}
+
+              {reading ? (
+                <MktCard interactive={false} className="p-6 flex flex-col items-center justify-center text-center">
+                  <LoaderCircle className="text-accent mb-3 animate-spin motion-reduce:animate-none" size={32} />
+                  <h3 className="text-ink-soft font-medium">Reading image…</h3>
+                  <p className="text-ink-faint text-sm mt-1">Looking for every QR code in the picture.</p>
+                </MktCard>
+              ) : results.length > 1 ? (
+                <MktCard interactive={false} className="p-6 border-accent/30">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="flex items-center gap-2 font-semibold text-sm text-ink">
+                      <CheckCircle2 size={16} className="text-emerald-500" />
+                      {results.length} QR Codes Found
+                    </h3>
+                    <button onClick={handleClear} aria-label="Clear results" className="text-ink-faint hover:text-ink transition-colors">
+                      <X size={16} />
+                    </button>
                   </div>
-                  <button onClick={handleClear} className="text-ink-faint hover:text-ink transition-colors">
-                    <X size={16} />
-                  </button>
-                </div>
-                <p className="text-ink-faint text-xs font-mono truncate">
-                  {result.text.length > 60 ? `${result.text.slice(0, 60)}…` : result.text}
-                </p>
-                <ActionButton className="w-full" onClick={() => setShowModal(true)}>
-                  View Result Details
-                </ActionButton>
-                <MakeYourOwnLink type={parseQRData(result.text).type} placement="card" className="w-full" />
-              </MktCard>
-            ) : (
-              <MktCard interactive={false} className="p-6 opacity-60 flex flex-col items-center justify-center text-center py-6">
-                <AlertCircle className="text-ink-faint mb-3" size={32} />
-                <h3 className="text-ink-soft font-medium">No Code Detected</h3>
-                <p className="text-ink-faint text-sm mt-1">Scan or upload a QR code to see the result here.</p>
-              </MktCard>
-            )}
+                  <ul className="max-h-80 overflow-y-auto divide-y divide-line">
+                    {results.map((r, i) => {
+                      const parsed = parseQRData(r.text)
+                      const { label, icon, color } = TYPE_CONFIG[parsed.type]
+                      return (
+                        <li key={r.text} className="flex items-center gap-3 py-3">
+                          <span className={`shrink-0 ${color}`}>{icon}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-ink text-sm font-medium">{label}</p>
+                            <p className="text-ink-faint text-xs font-mono truncate">{summarize(parsed)}</p>
+                          </div>
+                          <ActionButton className="shrink-0" onClick={() => setOpenIndex(i)}>
+                            View<span className="sr-only"> code {i + 1}, {label}</span>
+                          </ActionButton>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </MktCard>
+              ) : results.length === 1 ? (
+                <MktCard interactive={false} className="p-6 border-accent/30 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className={`flex items-center gap-2 font-semibold text-sm ${TYPE_CONFIG[parseQRData(results[0].text).type].color}`}>
+                      <CheckCircle2 size={16} className="text-emerald-500" />
+                      <span className="text-ink">{TYPE_CONFIG[parseQRData(results[0].text).type].label} Decoded</span>
+                    </div>
+                    <button onClick={handleClear} aria-label="Clear result" className="text-ink-faint hover:text-ink transition-colors">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <p className="text-ink-faint text-xs font-mono truncate">{summarize(parseQRData(results[0].text))}</p>
+                  <ActionButton className="w-full" onClick={() => setOpenIndex(0)}>
+                    View Result Details
+                  </ActionButton>
+                  <MakeYourOwnLink type={parseQRData(results[0].text).type} placement="card" className="w-full" />
+                </MktCard>
+              ) : !error && (
+                <MktCard interactive={false} className="p-6 opacity-60 flex flex-col items-center justify-center text-center py-6">
+                  <AlertCircle className="text-ink-faint mb-3" size={32} />
+                  <h3 className="text-ink-soft font-medium">No Code Detected</h3>
+                  <p className="text-ink-faint text-sm mt-1">Scan, upload or paste a QR code to see the result here.</p>
+                </MktCard>
+              )}
+            </div>
           </div>
         </div>
       </MktContainer>
@@ -717,11 +836,11 @@ export default function QRScannerPage() {
         </section>
       </MktContainer>
 
-      {/* Result modal — opens automatically on scan, dismissible without clearing */}
-      {showModal && result && (
+      {/* Result modal — opens automatically for a single code, dismissible without clearing */}
+      {openIndex !== null && results[openIndex] && (
         <ScanResultModal
-          result={result}
-          onClose={() => setShowModal(false)}
+          result={results[openIndex]}
+          onClose={() => setOpenIndex(null)}
           onClear={handleClear}
         />
       )}
