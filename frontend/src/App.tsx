@@ -38,6 +38,7 @@ const FeaturesPage = lazyPage("pages/marketing/FeaturesPage")
 const FAQPage = lazyPage("pages/marketing/FAQPage")
 const UseCasesPage = lazyPage("pages/marketing/UseCasesPage")
 const APIDocsPage = lazyPage("pages/marketing/APIDocsPage")
+const AIAssistantsPage = lazyPage("pages/marketing/AIAssistantsPage")
 const AboutPage = lazyPage("pages/marketing/AboutPage")
 const BlogPage = lazyPage("pages/marketing/BlogPage")
 const BlogPostPage = lazyPage("pages/marketing/BlogPostPage")
@@ -69,6 +70,7 @@ const InviteAcceptPage = lazyPage("pages/auth/InviteAcceptPage")
 
 // Static QR Pages
 const StaticGeneratePage = lazyPage("pages/static-qr/StaticGeneratePage")
+const UPIPosterPage = lazyPage("pages/marketing/UPIPosterPage")
 
 // Scan / Landing Pages (no layout, public)
 const LandingPage = lazyPage("pages/landing/LandingPage")
@@ -131,7 +133,10 @@ function ScrollToTop() {
   const location = useLocation()
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" })
+    // Opened at a section (/api-docs#integrations-mcp): stay there, not at the top.
+    const section = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null
+    if (section) section.scrollIntoView()
+    else window.scrollTo({ top: 0, left: 0, behavior: "auto" })
   }, [location.pathname])
 
   return null
@@ -202,6 +207,7 @@ const ROUTES = (
       <Route path="/use-cases" element={<UseCasesPage />} />
       <Route path="/use-cases/:slug" element={<IndustryPage />} />
       <Route path="/api-docs" element={<APIDocsPage />} />
+      <Route path="/ai-assistants" element={<AIAssistantsPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/blog" element={<BlogPage />} />
       <Route path="/blog/:slug" element={<BlogPostPage />} />
@@ -221,6 +227,7 @@ const ROUTES = (
       <Route path="/generate/whatsapp" element={<StaticGeneratePage />} />
       <Route path="/generate/instagram" element={<StaticGeneratePage />} />
       <Route path="/generate/upi" element={<StaticGeneratePage />} />
+      <Route path="/generate/upi-poster" element={<UPIPosterPage />} />
       <Route path="/generate/sms" element={<StaticGeneratePage />} />
       <Route path="/generate/phone" element={<StaticGeneratePage />} />
       <Route path="/generate/vcard" element={<StaticGeneratePage />} />

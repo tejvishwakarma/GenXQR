@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils"
 import { saveGeneratorDraft } from "@/lib/generatorDraft"
 import { getSubscriptionQuietly } from "@/lib/api"
 import { trackEvent } from "@/lib/analytics"
+import { upiPayLink } from "@/lib/upi"
 
 // ─── JSON-LD schema ───────────────────────────────────────────────────────────
 // Deliverable 8: SoftwareApplication + FAQPage
@@ -239,15 +240,8 @@ function buildQRData(
     }
     case "instagram":
       return `https://instagram.com/${fields.username || ""}`
-    case "upi": {
-      // NPCI's UPI link, read directly by GPay, PhonePe, Paytm, BHIM and bank apps.
-      // The UPI ID goes in as written (its @ unescaped): some UPI apps don't decode %40.
-      const upiId = (fields.upiId || "").trim().replace(/[^a-zA-Z0-9.@_-]/g, "")
-      const amount = (fields.upiAmount || "").trim()
-      const am = /^\d{1,6}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0 ? `&am=${Number(amount).toFixed(2)}` : ""
-      const note = (fields.upiNote || "").trim().slice(0, 50)
-      return `upi://pay?pa=${upiId}&pn=${encodeURIComponent((fields.upiName || "").trim())}${am}&cu=INR${note ? `&tn=${encodeURIComponent(note)}` : ""}`
-    }
+    case "upi":
+      return upiPayLink({ upiId: fields.upiId, name: fields.upiName, amount: fields.upiAmount, note: fields.upiNote })
     case "sms": {
       const num = (fields.smsPhone || "").replace(/[^+\d]/g, "")
       const body = encodeURIComponent(fields.smsBody || "")
@@ -1007,6 +1001,11 @@ export default function StaticGeneratePage() {
                   </div>
                   <p className="text-xs text-ink-soft leading-relaxed">
                     The payment details are stored in the code itself, so it can't be changed or tracked after printing. For a code you can edit, with scan counts, use a dynamic UPI code in your GenXQR dashboard.
+                  </p>
+                  <p className="text-sm text-ink">
+                    For a shop counter?{" "}
+                    <Link to="/generate/upi-poster" className="text-accent hover:text-accent-ink underline underline-offset-2">Make a printable poster</Link>{" "}
+                    with your shop name and UPI ID.
                   </p>
                 </div>
               )}
