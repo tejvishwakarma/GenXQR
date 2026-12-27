@@ -20,6 +20,7 @@
 import fs from "node:fs"
 
 const TEST_DB_NAME = "genxqr_test"
+const TEST_REDIS_DB = 15
 
 function fromLocalEnvFile() {
   if (!fs.existsSync(".env")) return null
@@ -43,7 +44,7 @@ function fromEnvironment() {
   const dbUrl = process.env.TEST_DATABASE_URL
   const redisUrl = process.env.TEST_REDIS_URL
   if (!dbUrl || !redisUrl) return null
-  return { dbUrl, redisUrl, source: "TEST_DATABASE_URL / TEST_REDIS_URL" }
+  return { dbUrl, redisUrl, madeForTests: true, source: "TEST_DATABASE_URL / TEST_REDIS_URL" }
 }
 
 /**
@@ -86,9 +87,19 @@ if (!new RegExp(`/${TEST_DB_NAME}(\\?|$)`).test(resolved.dbUrl)) {
   process.exit(1)
 }
 
-// Redis logical DB 15 is reserved for tests so flushing it can never clear dev
-// rate-limit counters or queued jobs. Only append if one isn't already set.
-let redisUrl = /\/\d+$/.test(resolved.redisUrl) ? resolved.redisUrl : `${resolved.redisUrl}/15`
+// Redis logical DB 15 is reserved for tests, because the suite flushes its Redis
+// DB before every test. A url derived from .env or from production is always
+// moved there, whatever DB it names: on the server, keeping a "/0" would empty
+// the live rate-limit counters and job queues. Only a TEST_REDIS_URL, which was
+// written for tests, keeps its own DB number.
+let redisUrl = resolved.redisUrl
+if (!(resolved.madeForTests && /\/\d+$/.test(redisUrl))) {
+  redisUrl = redisUrl.replace(/^(rediss?:\/\/[^/?]+)(?:\/\d*)?(\?.*)?$/, `$1/${TEST_REDIS_DB}$2`)
+  if (!new RegExp(`/${TEST_REDIS_DB}(\\?|$)`).test(redisUrl)) {
+    console.error(`REFUSING: could not point REDIS_URL at logical DB ${TEST_REDIS_DB} (the suite flushes it).`)
+    process.exit(1)
+  }
+}
 
 /**
  * Pin "localhost" to 127.0.0.1. docker-compose binds the dev containers to
