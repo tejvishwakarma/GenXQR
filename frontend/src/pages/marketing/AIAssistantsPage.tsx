@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/marketing/CopyButton"
 import { FaqAccordion } from "@/components/marketing/FaqAccordion"
 import { GuideSections, faqJsonLd } from "@/components/marketing/GuideContent"
 import {
-  AI_FAQS, AI_SECTIONS, CHATGPT_HELP, CLAUDE_HELP, MCP_URL, PROMPTS, STEPS_CHECKED, TOOLS, type ToolKind,
+  AI_FAQS, AI_SECTIONS, CHATGPT_HELP, CLAUDE_HELP, GLAMA_URL, MCP_URL, PROMPTS, STEPS_CHECKED, TOOLS, type ToolKind,
 } from "@/content/ai-assistants"
 import { cn } from "@/lib/utils"
 
@@ -207,6 +207,9 @@ export default function AIAssistantsPage() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+            GenXQR&rsquo;s MCP server is also listed on <a href={GLAMA_URL} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-accent-ink">Glama<span className="sr-only"> (opens in a new tab)</span></a>, a public directory of MCP servers.
+          </p>
         </section>
 
         <GuideSections sections={AI_SECTIONS} className="mt-16" />
