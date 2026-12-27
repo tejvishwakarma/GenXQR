@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 
@@ -30,6 +31,34 @@ function appShellPlugin(): Plugin {
         throw new Error("genxqr-app-shell: index.html missing from the bundle")
       }
       this.emitFile({ type: "asset", fileName: "app-shell.html", source: index.source })
+    },
+  }
+}
+
+/**
+ * Serves public/theme-init.js as /assets/theme-init-<hash of its contents>.js.
+ *
+ * The server and Cloudflare keep every .js file for a year (`immutable` in
+ * deploy/*.conf), so an edit under an unchanged name never reaches anybody who
+ * has visited before. The plain /theme-init.js stays in dist/ for pages cached
+ * before a deploy. Runs before appShellPlugin, which copies index.html.
+ */
+function hashedThemeInitPlugin(): Plugin {
+  return {
+    name: "genxqr-hashed-theme-init",
+    enforce: "post",
+    apply: (_config, env) => env.command === "build" && !env.isSsrBuild,
+    generateBundle(_options, bundle) {
+      const index = bundle["index.html"]
+      const plain = 'src="/theme-init.js"'
+      if (!index || index.type !== "asset" || !String(index.source).includes(plain)) {
+        throw new Error("genxqr-hashed-theme-init: index.html does not load /theme-init.js")
+      }
+      const source = fs.readFileSync(path.resolve(__dirname, "public/theme-init.js"), "utf8")
+      const hash = crypto.createHash("sha256").update(source).digest("hex").slice(0, 8)
+      const fileName = `assets/theme-init-${hash}.js`
+      this.emitFile({ type: "asset", fileName, source })
+      index.source = String(index.source).replace(plain, `src="/${fileName}"`)
     },
   }
 }
@@ -66,7 +95,7 @@ function precachePublicPages<T extends { url: string }>(entries: T[]) {
     chunk.dynamicImports?.forEach(add)
   }
   const wanted = ({ url }: T) =>
-    !url.startsWith('assets/') || keep.has(url) || /-latin-[\w-]{8}\.woff2$/.test(url)
+    !url.startsWith('assets/') || keep.has(url) || /-latin-[\w-]{8}\.woff2$/.test(url) || url.startsWith('assets/theme-init-')
   return { manifest: entries.filter(wanted), warnings: [] }
 }
 
@@ -122,7 +151,7 @@ export default defineConfig({
   // Both are vite@7.3.1 — the mismatch is an artefact of pnpm's virtual store layout.
   // Safe to cast; runtime behaviour is identical.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  plugins: [react(), appShellPlugin(), ...(pwaConfig as unknown as any[])],
+  plugins: [react(), hashedThemeInitPlugin(), appShellPlugin(), ...(pwaConfig as unknown as any[])],
   ssr: {
     // Bundle these rather than leaving them as bare imports in the SSR output.
     //

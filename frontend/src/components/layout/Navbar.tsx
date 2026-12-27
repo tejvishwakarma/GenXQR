@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useLayoutEffect } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { Menu, X, Sun, Moon, Zap } from "lucide-react"
 import { MktButton } from "@/components/marketing/ui"
@@ -28,10 +28,14 @@ export function Navbar() {
   }, [location])
 
   // Theme toggle scoped to marketing pages only, independent of the dashboard's
-  // own `dashboard-theme` key — applied/cleaned up on mount/unmount so it never
-  // leaks into the dashboard/admin, matching how the dashboard's own toggle works.
-  const [dark, setDark] = useState(() => readStoredValue(THEME_KEY) === "dark")
+  // own `dashboard-theme` key. On a page load public/theme-init.js has already
+  // applied the choice. It is null (light markup, as prerendered) until just after
+  // hydration: starting from the stored value made React throw the prerendered page
+  // away and build it again for everyone who had chosen dark.
+  const [dark, setDark] = useState<boolean | null>(null)
+  useLayoutEffect(() => setDark(readStoredValue(THEME_KEY) === "dark"), [])
   useEffect(() => {
+    if (dark === null) return
     document.documentElement.classList.toggle("dark", dark)
     localStorage.setItem(THEME_KEY, dark ? "dark" : "light")
   }, [dark])

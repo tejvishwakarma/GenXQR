@@ -1,25 +1,42 @@
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import {
   CONSENT_OPEN, configuredTrackers, consentRelevantOn, readConsent, saveConsent, type Consent,
 } from "@/lib/consent"
+import { cn } from "@/lib/utils"
 
 /**
  * Asks before GenXQR's own analytics load (lib/consent.ts). Shown on pages
  * where a configured tracker could run, until the visitor chooses; reopened by
- * openConsentSettings(). Rendered only after mount, so the prerendered HTML
- * never contains it and a returning visitor never sees it flash.
+ * openConsentSettings().
+ *
+ * It is part of the prerendered HTML, so it paints with the page. Added after the
+ * scripts had run, it was the largest text on a phone's screen, and Google timed
+ * the page by it (LCP). Until React takes over, `consent-early` (index.css) keeps
+ * it hidden unless theme-init.js found no choice, so a returning visitor never
+ * sees it flash.
  */
 export function ConsentBanner() {
   const { pathname } = useLocation()
   const [mounted, setMounted] = useState(false)
-  const [open, setOpen] = useState(false)
+  // Hydration has to start from what the HTML holds. App pages start from an
+  // empty shell, and the effects below open it.
+  const [open, setOpen] = useState(() =>
+    typeof document === "undefined" ? consentRelevantOn(pathname) : document.getElementById("consent-title") !== null,
+  )
   const [details, setDetails] = useState(false)
   const [choice, setChoice] = useState<Consent>({ analytics: false, recordings: false })
   const trackers = configuredTrackers()
 
-  useEffect(() => {
+  // Before the browser paints: from here on React decides, not the CSS.
+  useLayoutEffect(() => {
     setMounted(true)
+    if (readConsent() !== null || !consentRelevantOn(pathname)) setOpen(false)
+    // Only what the first page was served with; later pages are the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     const onOpen = () => {
       setChoice(readConsent() ?? { analytics: false, recordings: false })
       setDetails(true)
@@ -33,7 +50,7 @@ export function ConsentBanner() {
     if (readConsent() === null && consentRelevantOn(pathname)) setOpen(true)
   }, [pathname])
 
-  if (!mounted || !open || (!trackers.analytics && !trackers.recordings)) return null
+  if (!open || (!trackers.analytics && !trackers.recordings)) return null
 
   const decide = (c: Consent) => {
     saveConsent(c)
@@ -46,7 +63,12 @@ export function ConsentBanner() {
       role="dialog"
       aria-labelledby="consent-title"
       aria-describedby="consent-text"
-      className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-lg rounded-2xl border border-line bg-paper-pure p-5 text-ink shadow-2xl sm:left-6 sm:right-auto sm:mx-0"
+      // Not something Google should quote under a page's title.
+      data-nosnippet=""
+      className={cn(
+        "fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-lg rounded-2xl border border-line bg-paper-pure p-5 text-ink shadow-2xl sm:left-6 sm:right-auto sm:mx-0",
+        !mounted && "consent-early",
+      )}
     >
       <h2 id="consent-title" className="font-display text-base font-bold">Cookies on GenXQR</h2>
       <p id="consent-text" className="mt-2 text-sm leading-relaxed text-ink-soft">
