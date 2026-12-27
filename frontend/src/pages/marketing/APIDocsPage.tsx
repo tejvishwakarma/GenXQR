@@ -1508,7 +1508,7 @@ function IntegrationsSection() {
                 ["create_qr_code", "A new dynamic code of any type (content as in Content Schemas)"],
                 ["update_qr_code", "Change a code's name, content, tags, folder or place — the print keeps working"],
                 ["set_qr_code_active", "Switch a code on or off"],
-                ["delete_qr_code", "Delete a code permanently (assistants are told to confirm first)"],
+                ["delete_qr_code", "Delete a code permanently (marked as destructive, so assistants can ask you first)"],
                 ["get_qr_analytics", "Scans over the last 1–90 days by day, country, city, device, OS and browser"],
                 ["list_places", "Your places, for placeId"],
                 ["list_folders", "Your folders, for folderId"],

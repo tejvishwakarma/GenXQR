@@ -48,7 +48,21 @@ describe("MCP server", () => {
     expect(names.map((t) => t.name).sort()).toEqual([
       "create_qr_code", "delete_qr_code", "get_qr_analytics", "get_qr_code", "list_folders", "list_places", "list_qr_codes", "set_qr_code_active", "update_qr_code",
     ])
-    expect(names.find((t) => t.name === "delete_qr_code")?.annotations?.destructiveHint).toBe(true)
+  })
+
+  it("should say for every tool whether it only reads or can change data", async () => {
+    // Claude's connector directory refuses tools without a title and both hints,
+    // and clients go by them to decide when to ask the person first.
+    const { key } = await keyFor()
+    const res = await rpc(key, "tools/list")
+    const tools = res.body.result.tools as Array<{ name: string; title?: string; annotations?: Record<string, boolean> }>
+    const reads = ["get_qr_analytics", "get_qr_code", "list_folders", "list_places", "list_qr_codes"]
+    expect(tools.length).toBeGreaterThan(reads.length)
+    for (const t of tools) {
+      const readOnly = reads.includes(t.name)
+      expect(t.title, `${t.name} has no title`).toBeTruthy()
+      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: readOnly, destructiveHint: !readOnly })
+    }
   })
 
   it("should refuse a batch: one request is one call for the rate limit and quota", async () => {

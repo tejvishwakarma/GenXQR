@@ -442,7 +442,8 @@ Plans live at `GET /api/billing/plans` (in `billing.routes.ts`, unauthenticated 
 - `POST /v1/mcp` — GenXQR as an MCP server (`routes/mcp.ts`, built 8 Nov 2026): Streamable HTTP, stateless (a fresh
   `McpServer` per request, JSON responses; GET/DELETE answer 405). Behind the same key/limit/quota as all of /v1, and
   under nginx's existing `/v1/` location (no vhost change). Tools: list/get/create/update/delete codes,
-  set_qr_code_active, get_qr_analytics, list_places, list_folders. Changes go through `services/api-actions.service.ts`
+  set_qr_code_active, get_qr_analytics, list_places, list_folders. Every tool needs a `title` and `...READS` or `...CHANGES`
+  (both hints; Claude's connector directory requires them, and creating counts as a change). Changes go through `services/api-actions.service.ts`
   (shared with the REST routes) so webhooks + activity log match; audit `metadata.via` = "mcp". Covered by `tests/integration/mcp.test.ts`.
 - **OAuth 2.1 for MCP** ("Sign in with GenXQR", built 8 Nov 2026 — claude.ai / ChatGPT connectors): `services/oauth.service.ts`
   (provider) + the MCP SDK's handlers in `routes/oauth.routes.ts`: `/.well-known/oauth-protected-resource/v1/mcp` (RFC 9728),
