@@ -16,7 +16,7 @@ type Plan = {
 }
 const PLANS: Plan[] = [
   { name: "Free", inr: "0", usd: "0", tagline: "For trying it out", cta: "Start free", href: "/signup",
-    features: ["6 static QR types", "PNG download", "No account needed", "Free forever"] },
+    features: ["12 static QR types", "PNG download", "No account needed", "Free forever"] },
   { name: "Starter", inr: "299", usd: "4", tagline: "For small businesses", cta: "Choose Starter", href: "/signup",
     features: ["50 dynamic QR codes", "5,000 scans / mo", "Full scan analytics", "1 GB storage"] },
   { name: "Pro", inr: "799", usd: "10", tagline: "For growing teams", cta: "Choose Pro", href: "/signup", featured: true,

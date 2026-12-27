@@ -24,8 +24,10 @@ describe("admin moderation hardening", () => {
     const admin = await createAdmin()
     const user = await createUser()
     await request(app).post("/admin-api/abuse/blocklist").set("Authorization", `Bearer ${admin.token}`).send({ type: "user", value: user.id, reason: "spam" }).expect(201)
-    await new Promise((r) => setTimeout(r, 100)) // logAudit is fire-and-forget
-    expect(await prisma.auditLog.count({ where: { userId: admin.id, action: "admin.blocklist.add" } })).toBe(1)
+    // logAudit is fire-and-forget: look until the row lands
+    await vi.waitFor(async () => {
+      expect(await prisma.auditLog.count({ where: { userId: admin.id, action: "admin.blocklist.add" } })).toBe(1)
+    }, { timeout: 5000, interval: 25 })
   })
 
   it("should pause an account's codes when an admin moves it to FREE, and resume them on a paid plan", async () => {
