@@ -1087,6 +1087,8 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | `FAQPage.tsx` | `/faq` |
 | `UseCasesPage.tsx` | `/use-cases` |
 | `APIDocsPage.tsx` | `/api-docs` |
+| `AIAssistantsPage.tsx` | `/ai-assistants` (27 Dec 2026): the MCP server for people who don't code. Text in `content/ai-assistants.ts`; the Claude and ChatGPT steps carry the date they were checked against those companies' help pages (`STEPS_CHECKED`), and the short version in `/api-docs#integrations-mcp` changes with them. A tool added to or removed from `backend/src/routes/mcp.ts` changes `TOOLS` there too |
+| `UPIPosterPage.tsx` | `/generate/upi-poster` (27 Dec 2026): a printable UPI counter poster (A4/A5/A6, PDF or PNG at 300 dpi), drawn on a canvas by `lib/upiPoster.ts` in the browser; nothing typed is sent anywhere. **No UPI, BHIM or payment-app logos on it**: NPCI's brand guidelines require written permission. The payment link comes from `lib/upi.ts`, shared with the free UPI code |
 | `AboutPage.tsx` | `/about` |
 | `BlogPage.tsx` | `/blog` |
 | `ContactPage.tsx` | `/contact` |
@@ -1687,7 +1689,7 @@ pnpm preview               # vite preview (serves dist/)
     which opens the editor on that type. The file's header lists what the product does NOT do (no PDF
     viewer, no YouTube embeds, no store detection, no map on business pages, no vCard bio on the page…) —
     keep page copy inside what the templates actually render.
-    **`/use-cases/<slug>`** (15 Nov 2026): eight India-first industry pages (`src/content/industry-pages.ts`,
+    **`/use-cases/<slug>`** (15 Nov 2026; `kirana` added 27 Dec 2026, split off from `retail`): nine India-first industry pages (`src/content/industry-pages.ts`,
     `pages/marketing/IndustryPage.tsx`), read into the sitemap the same way; the `/use-cases` cards link to
     them via `href`. Time-of-day routing is in the rule's own time zone since 16 Nov 2026 (whole hours, no days of the week).
     **`/compare/<slug>`** (15 Nov 2026, user OK'd naming competitors): GenXQR vs QR TIGER, Uniqode, Hovercode

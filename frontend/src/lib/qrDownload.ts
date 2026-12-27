@@ -13,6 +13,7 @@ import jsPDF from "jspdf"
 import { svg2pdf } from "svg2pdf.js"
 import { scanUrlOf, type QRCode } from "@/lib/api"
 import { getFrame, renderFramed, type FrameFields } from "@/lib/frames/compose"
+import { saveBlob } from "@/lib/saveBlob"
 
 export type QRDownloadExt = "png" | "svg" | "pdf" | "jpeg" | "webp" | "eps"
 
@@ -126,17 +127,6 @@ function renderEps(data: string, fg: string, bg: string, title: string): Blob {
     "",
   ].join("\n")
   return new Blob([eps], { type: "application/postscript" })
-}
-
-export function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export async function downloadQR(qr: QRCode, ext: QRDownloadExt) {

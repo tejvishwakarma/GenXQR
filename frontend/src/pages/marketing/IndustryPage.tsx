@@ -51,10 +51,17 @@ export function IndustryView({ page }: { page: IndustryPageContent }) {
         title={<>{page.h1} <span className="text-accent">{page.accent}</span></>}
         intro={page.intro}
         actions={
-          <>
-            <MktButton href="/signup" variant="accent" size="lg">Start free for 14 days <ArrowRight size={18} /></MktButton>
-            <MktButton href="/generate" variant="outline" size="lg">Free QR generator</MktButton>
-          </>
+          page.tool ? (
+            <>
+              <MktButton href={page.tool.href} variant="accent" size="lg">{page.tool.label} <ArrowRight size={18} /></MktButton>
+              <MktButton href="/signup" variant="outline" size="lg">Start free for 14 days</MktButton>
+            </>
+          ) : (
+            <>
+              <MktButton href="/signup" variant="accent" size="lg">Start free for 14 days <ArrowRight size={18} /></MktButton>
+              <MktButton href="/generate" variant="outline" size="lg">Free QR generator</MktButton>
+            </>
+          )
         }
       />
 

@@ -40,7 +40,8 @@ Key facts:
 ## QR codes by industry (India)
 
 - [Restaurants and cafes](https://genxqr.com/use-cases/restaurants)
-- [Retail and kirana shops](https://genxqr.com/use-cases/retail)
+- [Kirana stores](https://genxqr.com/use-cases/kirana): UPI at the counter, WhatsApp orders, what is free and what is paid
+- [Retail shops](https://genxqr.com/use-cases/retail)
 - [Real estate](https://genxqr.com/use-cases/real-estate)
 - [Events and weddings](https://genxqr.com/use-cases/events)
 - [Clinics and healthcare](https://genxqr.com/use-cases/healthcare)
@@ -62,6 +63,7 @@ Key facts:
 - [WhatsApp QR code generator](https://genxqr.com/generate/whatsapp)
 - [Instagram QR code generator](https://genxqr.com/generate/instagram)
 - [UPI QR code generator](https://genxqr.com/generate/upi)
+- [UPI poster maker](https://genxqr.com/generate/upi-poster): printable A4, A5 or A6 counter poster with the shop's name, UPI ID and QR code, as PDF or PNG
 - [SMS QR code generator](https://genxqr.com/generate/sms)
 - [Phone number QR code generator](https://genxqr.com/generate/phone)
 - [vCard (contact card) QR code generator](https://genxqr.com/generate/vcard)
@@ -81,6 +83,7 @@ Key facts:
 
 ## Developers
 
+- [AI assistants (MCP server)](https://genxqr.com/ai-assistants): manage QR codes from Claude, ChatGPT, Claude Code or Cursor; server address https://genxqr.com/v1/mcp, Pro plan or higher
 - [API reference](https://genxqr.com/api-docs): REST API, webhooks, Zapier, Make, n8n and the MCP server
 
 ## Company

@@ -1467,10 +1467,11 @@ function IntegrationsSection() {
           GenXQR is an MCP server (Model Context Protocol), so AI assistants such as Claude, Cursor and other MCP clients can manage your codes in plain language — &ldquo;make a QR code for our Diwali menu and put it in the Diwali folder&rdquo;, &ldquo;which of my codes got the most scans this week?&rdquo;.
           It needs API access (Pro plan or higher) and counts against the same rate limit and monthly quota as the rest of this API.
           Apps that sign in (claude.ai, ChatGPT) need no API key; the others use one.
+          New to this? <Link to="/ai-assistants" className="text-accent hover:text-accent-ink underline underline-offset-2">Using GenXQR from an AI assistant</Link> has step-by-step setup and example requests.
         </p>
         <p className="text-ink font-semibold text-sm mb-2">claude.ai, Claude Desktop and ChatGPT — sign in, no key</p>
         <ol className="list-decimal pl-5 space-y-1 text-ink-soft text-sm mb-6">
-          <li>Claude: Settings → Connectors → Add custom connector. ChatGPT: add a custom connector (in developer mode, on plans where ChatGPT offers it).</li>
+          <li>Claude: Customize → Connectors → Add → Add custom connector. ChatGPT: Plugins → the plus button → Add custom MCP server (on plans where ChatGPT offers it).</li>
           <li>Name it GenXQR and enter the URL <code className="text-accent bg-accent-soft px-1 rounded">https://genxqr.com/v1/mcp</code>. Leave any client ID and secret fields empty.</li>
           <li>Connect: you are sent to GenXQR, sign in if needed, and choose Allow. The app then works with your codes.</li>
           <li>To disconnect, use API Keys → Connected AI apps in the dashboard (or remove the connector in the app).</li>
