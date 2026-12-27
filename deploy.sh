@@ -68,6 +68,12 @@ elif [ ! -f backend/.env.test ]; then
   echo "!!  Refusing to deploy unverified."
   exit 1
 else
+  # .env.test holds a COPY of the Postgres and Redis logins, so rewrite it from
+  # the production settings sourced above on every run. An outdated Redis
+  # password in it failed every test with WRONGPASS (27 Dec 2026).
+  echo "==> refreshing backend/.env.test"
+  (cd backend && node scripts/gen-test-env.mjs >/dev/null)
+
   # Bring the TEST database up to date with any migrations just pulled in.
   # Without this, new tables are missing there and the suite fails for a reason
   # that has nothing to do with the code being deployed.
