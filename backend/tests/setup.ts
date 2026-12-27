@@ -92,11 +92,13 @@ export async function truncateAll(): Promise<void> {
   }
 }
 
-/**
- * Empties the test Redis DB key by key. Not FLUSHDB: deploy.sh runs this suite
- * with the production Redis login, and a restricted Redis user may not flush.
- */
+// Verify the socket and process identity before deleting any test keys.
 async function clearRedis(): Promise<void> {
+  const id = process.env["GENXQR_TEST_ID"]
+  if (!id || !redis.options.path || redis.options.path !== process.env["GENXQR_TEST_SOCKET"] ||
+      !(await redis.info("server")).split(/\r?\n/).includes("run_id:" + id)) {
+    throw new Error("Refusing to reset a non-test Redis instance")
+  }
   let cursor = "0"
   do {
     const [next, keys] = await redis.scan(cursor, "COUNT", 1000)

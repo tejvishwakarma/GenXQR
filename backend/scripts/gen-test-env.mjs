@@ -20,6 +20,8 @@
 import fs from "node:fs"
 
 const TEST_DB_NAME = "genxqr_test"
+// Vitest replaces this inert placeholder with its private Unix socket.
+const privateRedis = process.env.GENXQR_PRIVATE_TEST_REDIS === "1" ? "redis://127.0.0.1:1/15" : undefined
 const TEST_REDIS_DB = 15
 
 function fromLocalEnvFile() {
@@ -29,7 +31,7 @@ function fromLocalEnvFile() {
   const read = (key) => text.match(new RegExp(`^${key}="?([^"\n]*)"?`, "m"))?.[1] ?? ""
 
   const dbUrl = read("DATABASE_URL")
-  const redisUrl = read("REDIS_URL")
+  const redisUrl = privateRedis ?? read("REDIS_URL")
   if (!dbUrl || !redisUrl) return null
 
   return {
@@ -42,7 +44,7 @@ function fromLocalEnvFile() {
 
 function fromEnvironment() {
   const dbUrl = process.env.TEST_DATABASE_URL
-  const redisUrl = process.env.TEST_REDIS_URL
+  const redisUrl = privateRedis ?? process.env.TEST_REDIS_URL
   if (!dbUrl || !redisUrl) return null
   return { dbUrl, redisUrl, madeForTests: true, source: "TEST_DATABASE_URL / TEST_REDIS_URL" }
 }
@@ -54,7 +56,7 @@ function fromEnvironment() {
  */
 function fromLiveEnvironment() {
   const dbUrl = process.env.DATABASE_URL
-  const redisUrl = process.env.REDIS_URL
+  const redisUrl = privateRedis ?? process.env.REDIS_URL
   if (!dbUrl || !redisUrl) return null
 
   return {
@@ -139,6 +141,6 @@ CASHFREE_SECRET_KEY="test_secret_key"
 CASHFREE_API_BASE="https://sandbox.cashfree.com/pg"
 `
 
-fs.writeFileSync(".env.test", contents)
+if (fs.existsSync(".env.test")) fs.chmodSync(".env.test", 0o600)
+fs.writeFileSync(".env.test", contents, { mode: 0o600 })
 console.log(`Wrote backend/.env.test (from ${resolved.source})`)
-console.log(contents.replace(/(:)[^:@"/]+(@)/g, "$1****$2"))

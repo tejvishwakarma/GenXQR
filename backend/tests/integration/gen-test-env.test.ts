@@ -32,6 +32,13 @@ function generate(vars: Record<string, string>) {
 }
 
 describe("gen-test-env", () => {
+  it("keeps live Redis credentials out of deployment test files", () => {
+    const out = generate({ DATABASE_URL: LIVE_DB, REDIS_URL: "redis://:secret@localhost:6379", GENXQR_PRIVATE_TEST_REDIS: "1" })
+    expect(out.redisUrl).toBe("redis://127.0.0.1:1/15")
+    expect(out.dbUrl).toContain("/genxqr_test?")
+    expect(fs.statSync(path.join(dir, ".env.test")).mode & 0o777).toBe(0o600)
+  })
+
   it.each([
     ["redis://:pw@127.0.0.1:6379", "redis://:pw@127.0.0.1:6379/15"],
     ["redis://:pw@127.0.0.1:6379/", "redis://:pw@127.0.0.1:6379/15"],
