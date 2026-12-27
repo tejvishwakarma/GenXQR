@@ -1424,7 +1424,7 @@ Configured in `vite.config.ts` via `vite-plugin-pwa`:
     marketing, generator and auth pages use (`precachePublicPages` in `vite.config.ts`): dashboard, admin and scan-page code is fetched when opened
   - `/locales/*.json` is not precached or runtime-cached (no such rule exists); nginx serves it with stale-while-revalidate
   - NO API responses are cached. The old `/^\/api\/public\//` rule never matched (Workbox tests the full URL) and was removed on purpose: `/api/public/qr` can return unlocked password-protected content (23 Oct 2026).
-- Excluded from SW (`navigateFallbackDenylist`): `/api/`, `/admin-api/`, `/r/`, `/uploads/`, `/v1/`, `/.well-known/`, `/health`, `/widget.js`.
+- Excluded from SW (`navigateFallbackDenylist`): `/api/`, `/admin-api/`, `/r/`, `/uploads/`, `/v1/`, `/.well-known/`, `/health`, `/widget.js`, and any address ending in `from-server=1`.
   Any server path a browser can NAVIGATE to must be listed, or returning visitors get the app shell's 404 (found 8 Nov 2026:
   the AI-app sign-in at /v1/oauth/authorize 404'd for anyone who had visited genxqr.com before).
 - `navigateFallback` is `/app-shell.html`, not `/index.html` — `index.html` is the prerendered homepage, and serving it for every offline navigation would flash the homepage before React swaps routes
@@ -1827,8 +1827,12 @@ pnpm preview               # vite preview (serves dist/)
     - `prerender.mjs` writes `<link rel="modulepreload">` for each page's own files (from `dist/.vite/manifest.json`) and
       fails the build if a page rendered as a Suspense fallback.
     - After a deploy an open tab asks for file names that are gone. `lib/staleBuild.ts` reloads once (at most once a minute,
-      after a newer service worker takes over); if that doesn't help, `PageErrorBoundary` shows "This page didn't load".
+      straight from the server: `?from-server=1` keeps the service worker out of that load); if that doesn't help, `PageErrorBoundary` shows "This page didn't load".
       It names no brand because scan pages on customers' domains can show it.
+    - The service worker answers a returning visitor from the copy saved on their last visit, so a page added by a deploy is
+      unknown to that copy. `components/UnlessOutdated.tsx` wraps "This page doesn't exist" (and the redirect for an unknown
+      blog post): it asks the server first, and reloads when the server has the page and a newer build. A new route that
+      handles an unknown `:slug` some other way needs the same wrapper.
     - Fonts: `src/fonts.css` + `src/assets/fonts/` (Inter, Bricolage Grotesque, JetBrains Mono; OFL licences beside them).
       They are NOT preloaded, on purpose: measured on a phone over a slow line, preloading delayed the first paint by 0.8 s.
       Until they arrive text shows in "Inter Fallback" / "Bricolage Fallback" (the device's Arial or Roboto resized to match,
