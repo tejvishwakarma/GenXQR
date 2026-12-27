@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom"
 import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react"
 import { SEOMeta } from "@/components/SEOMeta"
 import { MktContainer, MktButton, Eyebrow } from "@/components/marketing/ui"
+import { UnlessOutdated } from "@/components/UnlessOutdated"
 import { type BlogPost, formatPostDate, getPublishedPost, loadDrafts } from "@/lib/blog"
 import { blogPostingSchema, breadcrumbSchema } from "@/lib/schema"
 
@@ -11,7 +12,7 @@ export default function BlogPostPage() {
   const live = getPublishedPost(slug)
 
   // Dev only: drafts open at the same URL for review. In production the draft
-  // list is always empty, so an unknown slug goes straight back to /blog.
+  // list is always empty, so an unknown slug goes back to /blog.
   const [draft, setDraft] = useState<BlogPost | null | undefined>(
     live || !import.meta.env.DEV ? null : undefined,
   )
@@ -22,7 +23,13 @@ export default function BlogPostPage() {
 
   const post = live ?? draft
   if (draft === undefined) return null // dev: draft still loading
-  if (!post) return <Navigate to="/blog" replace />
+  if (!post) {
+    return (
+      <UnlessOutdated>
+        <Navigate to="/blog" replace />
+      </UnlessOutdated>
+    )
+  }
 
   const path = `/blog/${post.slug}`
 

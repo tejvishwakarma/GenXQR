@@ -9,7 +9,9 @@ import App, { preloadRoute } from './App.tsx'
 import { captureAttribution } from './lib/attribution'
 import { captureCouponLink } from './lib/couponLink'
 import { captureReferralLink } from './lib/referralLink'
-import { recoverFromMissingChunk } from './lib/staleBuild'
+import { recoverFromMissingChunk, tidyAddress } from './lib/staleBuild'
+
+tidyAddress()
 
 // Before the first render, not in an effect: the sign-up page builds its Google
 // link during render, so a visitor landing straight on /signup?utm_source=…

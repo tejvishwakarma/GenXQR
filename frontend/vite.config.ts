@@ -123,6 +123,8 @@ const pwaConfig = VitePWA({
       /^\/\.well-known\//,
       /^\/health$/,
       /^\/widget\.js$/,
+      // One load that has to come from the server: src/lib/staleBuild.ts.
+      /[?&]from-server=1$/,
     ],
     globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
     // The QR frame library (~2.6 MB of SVGs and fonts, public/frames) is
