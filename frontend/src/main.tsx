@@ -59,11 +59,9 @@ const container = document.getElementById('root')!
  * rebuilt — a flash on exactly the pages the prerendering exists to make fast.
  * hydrateRoot adopts the existing DOM instead.
  *
- * Where the two disagree — the theme class and logged-in state are read from
- * localStorage, which the build could not see — React discards the mismatched
- * subtree and client-renders it. That is the same correction the app already
- * performed on every load before prerendering existed, now scoped to the parts
- * that actually differ rather than the whole page.
+ * The first render must match the prerendered markup: where they differ, React
+ * throws the whole page away and builds it again (error 418). So a public page
+ * reads localStorage — theme, logged-in state — in an effect, never while rendering.
  */
 function start() {
   removeStaticHeadTags()
@@ -86,5 +84,7 @@ function start() {
 preloadRoute(window.location.pathname)
   .catch(recoverFromMissingChunk)
   .then(start, () => {
-    if (!container.hasChildNodes()) start()
+    if (!container.hasChildNodes()) return start()
+    // Nothing will answer the cookie banner's buttons, so don't leave it there.
+    document.documentElement.removeAttribute("data-ask-consent")
   })

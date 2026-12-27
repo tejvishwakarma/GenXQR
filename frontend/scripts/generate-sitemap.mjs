@@ -9,13 +9,13 @@
  * Adding a public page? Add it to PUBLIC_ROUTES. Anything not listed here
  * simply won't be submitted to search engines.
  */
-import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import { PUBLIC_ROUTES, SITE_URL } from "./public-routes.mjs"
+import { pageFingerprint } from "./page-fingerprint.mjs"
 
 /**
  * Written to dist/, NOT public/.
@@ -46,10 +46,10 @@ const today = new Date().toISOString().slice(0, 10)
  * lastmod is the day a page's CONTENT last changed, not the build date. Every
  * URL used to carry the day of the build, so the date changed on every deploy
  * for every page and told search engines nothing (Google ignores a lastmod it
- * finds unreliable). Each prerendered page is fingerprinted — with the build's
- * /assets/<hash> references stripped, as indexnow.mjs does, so a code-only
- * deploy doesn't count — and compared with the last build's fingerprint in
- * .sitemap-state.json (gitignored, kept on the server between deploys).
+ * finds unreliable). Each prerendered page is fingerprinted — in a way that
+ * leaves a code-only deploy out (page-fingerprint.mjs) — and compared with the
+ * last build's fingerprint in .sitemap-state.json (gitignored, kept on the
+ * server between deploys).
  */
 const DIST = path.resolve(__dirname, "../dist")
 const STATE_FILE = path.resolve(__dirname, "../.sitemap-state.json")
@@ -66,12 +66,7 @@ function lastmodFor(routePath) {
     console.error(`generate-sitemap: ${file} is missing. This script must run AFTER prerender.mjs.`)
     process.exit(1)
   }
-  const html = fs
-    .readFileSync(file, "utf8")
-    // Preload links too: how many there are depends on how the code was split.
-    .replace(/<link rel="modulepreload"[^>]*>\s*/g, "")
-    .replace(/\/assets\/[^"')\s]+/g, "")
-  const hash = crypto.createHash("sha256").update(html).digest("hex")
+  const hash = pageFingerprint(fs.readFileSync(file, "utf8"))
   const prev = state[routePath]
   const lastmod = prev && prev.hash === hash ? prev.lastmod : today
   nextState[routePath] = { hash, lastmod }

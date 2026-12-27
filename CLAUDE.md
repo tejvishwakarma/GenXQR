@@ -1709,6 +1709,8 @@ pnpm preview               # vite preview (serves dist/)
     reloads. Where they may run: GA everywhere on genxqr.com EXCEPT scan pages (`/l/`, `/r/`) and `/admin`; Clarity
     only on PUBLIC pages (not /app, admin, auth screens or scan pages) — the dashboard/admin layouts carry
     `data-clarity-mask` for a Clarity session started on a public page. Keep the Cookie Policy §3 and Privacy §4 in step.
+    The banner is in the prerendered HTML (27 Dec 2026) so that it paints with the page; `.consent-early` (index.css) hides
+    it until React starts, unless `public/theme-init.js` found no saved choice. A new storage key must change in both files.
 
 22. **Cloudflare Turnstile is optional and enabled by two keys together** (added 25 Oct 2026, after the external
     assessment). Backend `TURNSTILE_SECRET_KEY` + frontend `VITE_TURNSTILE_SITE_KEY`. With neither set, register,
@@ -1827,3 +1829,22 @@ pnpm preview               # vite preview (serves dist/)
       Under `/assets/` because custom domains serve nothing else. The rupee sign has its own tiny files — read the header
       of `fonts.css` before regenerating. The vhosts' CSP still allows fonts.googleapis.com / fonts.gstatic.com: unused
       now, and safe to drop once this build has been live for a while (cached copies of the old one still ask for them).
+
+26. **The first screen must be visible without waiting for scripts** (27 Dec 2026). Google times a page by when its largest
+    text shows (LCP). `Reveal` (`components/marketing/ui.tsx`) used to start everything at `opacity-0`, so 46 public pages
+    hid their heading until React ran. Now it hides only what starts below the screen, after React has started. Don't start
+    first-screen content at opacity 0, in a class or a keyframe (`rise` in tailwind.config.js slides without fading).
+    Its trigger is the block's top edge, not a share of its height: with `threshold: 0.15` a block taller than about six
+    screens never appeared, which left the Privacy Policy blank on phones.
+    - **A `.js` file outside /assets/ is cached for a year under its name** (`immutable`, browsers and Cloudflare), so an edit
+      to it never reaches returning visitors. `theme-init.js` is therefore served as `/assets/theme-init-<hash>.js`
+      (`hashedThemeInitPlugin` in vite.config.ts); do the same for any other script added to `public/`.
+    - **`theme-init.js` applies the saved theme before the first paint**, by path: `dashboard-theme` under /app,
+      `marketing-theme` on the public pages, light on every other app route. A new route outside those two layouts must be
+      added to its list. Don't read a stored value while rendering a public page (`useState(() => localStorage…)`): the
+      markup then differs from the prerendered HTML and React rebuilds the whole page (error 418). Read it in an effect.
+    - **`theme-init.js` also replaces `localStorage` with an in-memory copy when the browser blocks it** (it throws, or is
+      null in some in-app browsers); before, those visitors got "This page didn't load" on the public pages. `sessionStorage` is left
+      alone on purpose, so keep its uses in try/catch: `lib/staleBuild.ts` relies on the failure to avoid a reload loop.
+    - `scripts/page-fingerprint.mjs` decides whether a page changed, for the sitemap's lastmod and IndexNow. It leaves out
+      the cookie banner; add anything else that is on every page and says nothing about it.
