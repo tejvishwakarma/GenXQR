@@ -25,7 +25,7 @@ const PRICING_JSON_LD = [
         "name": "Free",
         "price": "0",
         "priceCurrency": "INR",
-        "description": "Static QR codes — URL, WiFi, WhatsApp, Instagram, SMS, phone. No account needed.",
+        "description": "12 static QR code types: URL, WiFi, WhatsApp, Instagram, UPI, SMS, phone, vCard, email, location, YouTube and plain text. No account needed.",
       },
       {
         "@type": "Offer",
@@ -66,7 +66,7 @@ const PRICING_JSON_LD = [
         "name": "How much does a QR code cost?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "A static QR code is free: GenXQR's free generator makes URL, WiFi, WhatsApp, Instagram, UPI, SMS and phone codes with no account, and they never expire. A dynamic QR code, which you can edit after printing and which tracks scans, needs a plan: Starter ₹299 a month (50 codes, 5,000 scans a month), Pro ₹799 (150 codes, unlimited scans) or Business ₹2,499 (1,000 codes). Yearly billing costs less, and new accounts get the Pro plan free for 14 days with no card.",
+          "text": "A static QR code is free: GenXQR's free generator makes 12 types, including URL, WiFi, WhatsApp, Instagram, UPI and vCard codes, with no account, and they never expire. A dynamic QR code, which you can edit after printing and which tracks scans, needs a plan: Starter ₹299 a month (50 codes, 5,000 scans a month), Pro ₹799 (150 codes, unlimited scans) or Business ₹2,499 (1,000 codes). Yearly billing costs less, and new accounts get the Pro plan free for 14 days with no card.",
         },
       },
       {
@@ -135,7 +135,7 @@ const plans = [
     href: "/signup",
     highlight: false,
     features: [
-      "6 static QR types (URL, WiFi, WhatsApp, Instagram, SMS, phone)",
+      "12 static QR types (URL, WiFi, WhatsApp, UPI, vCard, email & more)",
       "PNG download",
       "No watermark",
       "No account needed — generate instantly",
@@ -273,7 +273,7 @@ const comparisonRows: { feature: string; free: CellValue; starter: CellValue; pr
 const faqItems = [
   {
     q: "How much does a QR code cost?",
-    a: "A static QR code is free: GenXQR's free generator makes URL, WiFi, WhatsApp, Instagram, UPI, SMS and phone codes with no account, and they never expire. A dynamic QR code, which you can edit after printing and which tracks scans, needs a plan: Starter ₹299 a month (50 codes, 5,000 scans a month), Pro ₹799 (150 codes, unlimited scans) or Business ₹2,499 (1,000 codes). Yearly billing costs less, and new accounts get the Pro plan free for 14 days with no card.",
+    a: "A static QR code is free: GenXQR's free generator makes 12 types, including URL, WiFi, WhatsApp, Instagram, UPI and vCard codes, with no account, and they never expire. A dynamic QR code, which you can edit after printing and which tracks scans, needs a plan: Starter ₹299 a month (50 codes, 5,000 scans a month), Pro ₹799 (150 codes, unlimited scans) or Business ₹2,499 (1,000 codes). Yearly billing costs less, and new accounts get the Pro plan free for 14 days with no card.",
   },
   {
     q: "Do you have a plan for agencies?",

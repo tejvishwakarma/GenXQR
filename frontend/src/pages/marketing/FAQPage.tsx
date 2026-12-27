@@ -29,7 +29,7 @@ const FAQ_JSON_LD = [
         "name": "Free Plan",
         "price": "0",
         "priceCurrency": "INR",
-        "description": "Static QR codes — URL, WiFi, WhatsApp, Instagram. No credit card required.",
+        "description": "12 static QR code types: URL, WiFi, WhatsApp, Instagram, UPI, SMS, phone, vCard, email, location, YouTube and plain text. No credit card required.",
       },
       {
         "@type": "Offer",
@@ -165,7 +165,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         q: "Is GenXQR free?",
-        a: "Yes. For static QR codes (URL, WhatsApp, WiFi, Instagram, SMS, phone) you don't even need an account — no credit card, no expiry: go to genxqr.com/generate, pick a type, customise the colour and style, and download a 600px PNG. Dynamic QR codes with full scan analytics and editing after print start at ₹299/month on the Starter plan; smart routing is available from Pro.",
+        a: "Yes. For static QR codes (12 types, including URL, WhatsApp, WiFi, Instagram, UPI and vCard) you don't even need an account — no credit card, no expiry: go to genxqr.com/generate, pick a type, customise the colour and style, and download a 600px PNG. Dynamic QR codes with full scan analytics and editing after print start at ₹299/month on the Starter plan; smart routing is available from Pro.",
       },
       {
         q: "Do I need to download anything?",

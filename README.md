@@ -1,21 +1,23 @@
 ﻿# GenXQR
 
-A full-stack SaaS platform for generating, managing, and tracking QR codes. Supports static and dynamic QR codes, real-time scan analytics, team collaboration, webhooks, bulk generation, and a Razorpay-powered subscription system.
+A full-stack SaaS platform for generating, managing, and tracking QR codes. Supports static and dynamic QR codes, real-time scan analytics, team collaboration, webhooks, bulk generation, and subscriptions paid through Cashfree.
+
+**Website:** https://genxqr.com
 
 ---
 
 ## What it does
 
-- **Static QR codes** — URL, WiFi, WhatsApp, Instagram, and more. No account needed.
-- **Dynamic QR codes** — Update the destination anytime without reprinting.
+- **Static QR codes** — 12 types, including URL, WiFi, WhatsApp, Instagram, UPI, and vCard. No account needed.
+- **Dynamic QR codes** — 20 types. Update the content anytime without reprinting.
 - **Scan analytics** — Track scans by device, OS, browser, city, and country.
-- **Smart routing** — Route scanners based on geo-location or device type.
+- **Smart routing** — Send scanners to different pages by country, device, language, or time.
 - **A/B testing** — Split traffic between two destinations and compare their scans.
 - **QR frames** — 86 designed frames with editable text and colours (paid plans).
-- **Bulk generation** — Generate QR codes from a CSV upload (up to 5,000 rows on Business, 10,000 on Enterprise).
+- **Bulk generation** — Generate QR codes from a CSV upload (up to 100 rows on Pro, 1,000 on Business, 5,000 on Agency, 10,000 on Enterprise).
 - **Team seats** — Invite members and collaborate on QR campaigns.
 - **Webhooks** — Receive real-time POST events on QR create, update, scan, delete.
-- **REST API** — Programmatic access for Pro and higher plans.
+- **REST API and MCP server** — Access for your own code and for AI assistants, on Pro and higher plans.
 - **Coupons** — Percentage or fixed-amount codes, shareable coupon links, and 100%-off codes that activate a plan without payment.
 - **Refer & earn** — A referred friend's first purchase gives both people 20% of it as GenXQR credit, usable 15 days later at checkout.
 - **Admin panel** — Full user management, subscription control, revenue analytics, broadcast email, coupons, referrals.
@@ -32,7 +34,7 @@ A full-stack SaaS platform for generating, managing, and tracking QR codes. Supp
 | Cache / Queue | Redis + BullMQ |
 | Auth | JWT (access + refresh), Google OAuth, bcrypt |
 | Email | Resend (primary), Nodemailer SMTP (fallback) |
-| Payments | Razorpay (INR) |
+| Payments | Cashfree (INR) |
 | Storage | Local disk (`uploads/`) |
 
 ---
@@ -46,7 +48,7 @@ GenXQR/
 │       ├── pages/     # Dashboard, Admin, Marketing pages
 │       ├── components/
 │       └── lib/       # API client, utilities
-├── backend/           # Express API (port 3001)
+├── backend/           # Express API (port 4000 in development)
 │   ├── src/
 │   │   ├── routes/    # API route handlers
 │   │   ├── services/  # Business logic
@@ -154,7 +156,7 @@ Open `backend/.env` and fill in the values:
 ```env
 # App
 NODE_ENV=development
-PORT=3001
+PORT=4000
 
 # Database — must match what you created above
 DATABASE_URL="postgresql://GenXQR:password@localhost:5432/GenXQR?schema=public"
@@ -175,7 +177,7 @@ FRONTEND_URL="http://localhost:5173"
 # Google OAuth (optional — leave blank to disable)
 GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
-GOOGLE_CALLBACK_URL="http://localhost:3001/api/auth/google/callback"
+GOOGLE_CALLBACK_URL="http://localhost:4000/api/auth/google/callback"
 
 # Email — Option 1: Resend
 RESEND_API_KEY=""
@@ -187,10 +189,14 @@ SMTP_USER=""
 SMTP_PASS=""
 EMAIL_FROM="GenXQR <no-reply@genxqr.com>"
 
-# Razorpay (optional — payments won't work without it)
-RAZORPAY_KEY_ID=""
-RAZORPAY_KEY_SECRET=""
-RAZORPAY_WEBHOOK_SECRET=""
+# Cashfree sandbox (optional — payments won't work without it)
+CASHFREE_APP_ID=""
+CASHFREE_SECRET_KEY=""
+CASHFREE_API_BASE="https://sandbox.cashfree.com/pg"
+
+# Admin account — read once by the seed script (step 5)
+ADMIN_EMAIL="you@example.com"
+ADMIN_PASSWORD="choose-a-strong-password"
 ```
 
 > Email falls back gracefully: Resend → SMTP → console log. The app starts without email configured.
@@ -211,12 +217,8 @@ pnpm db:seed
 
 This creates:
 
-- All subscription plans (Free, Starter, Pro, Business, Enterprise)
-- Admin account:
-  - **Email:** `admin@genxqr.dev`
-  - **Password:** `Admin@GenXQR2025!`
-
-> Change the admin password after first login.
+- All subscription plans (Free, Starter, Pro, Business, Agency, Enterprise)
+- An admin account, from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`
 
 ---
 
@@ -229,7 +231,7 @@ Open two terminals:
 ```bash
 cd backend
 pnpm dev
-# API running at http://localhost:3001
+# API running at http://localhost:4000
 ```
 
 **Terminal 2 — Frontend:**
@@ -248,7 +250,7 @@ Open `http://localhost:5173` in your browser.
 
 ```bash
 # Health check
-curl http://localhost:3001/health
+curl http://localhost:4000/health
 
 # Should return:
 # {"status":"ok"}
@@ -286,8 +288,9 @@ curl http://localhost:3001/health
 |---|---|---|---|---|
 | Free | ₹0 | ₹0 | 0 (static only) | — |
 | Starter | ₹299 | ₹2,988 | 50 | 5,000 |
-| Pro | ₹799 | ₹7,788 | 250 | 50,000 |
-| Business | ₹2,499 | ₹23,988 | 2,000 | 500,000 |
+| Pro | ₹799 | ₹7,788 | 150 | Unlimited |
+| Business | ₹2,499 | ₹23,988 | 1,000 | Unlimited |
+| Agency | ₹5,999 | ₹59,988 | 5,000, shared by up to 15 clients | Unlimited |
 | Enterprise | ₹9,999 | ₹99,990 | Custom | Custom |
 
 New accounts get a 14-day Pro trial. `PLAN_LIMITS` / `PLAN_PRICES_INR` in `backend/src/services/billing.service.ts` are the source of truth.
