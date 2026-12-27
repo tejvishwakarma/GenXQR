@@ -31,6 +31,14 @@ const CONTENT_HELP =
   "FORM: {title, fields: [{id, label, type: text|textarea|email|phone|rating|select, required?, options?}], notify?}. " +
   "Full schemas: https://genxqr.com/api-docs"
 
+/**
+ * What a tool does to the account. Clients use these to decide when to ask the
+ * person first, and Claude's connector directory wants both on every tool. It
+ * counts creating as a change too (its own example: a tool that saves a file).
+ */
+const READS = { readOnlyHint: true, destructiveHint: false }
+const CHANGES = { readOnlyHint: false, destructiveHint: true }
+
 /** A tool result: the data as JSON text (what every client can read). */
 const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] })
 
@@ -73,7 +81,7 @@ function buildServer(caller: ApiCaller): McpServer {
       placeId: z.string().max(40).optional().describe("A place id from list_places, or 'none'"),
       page: z.number().int().positive().optional(),
     },
-    annotations: { readOnlyHint: true },
+    annotations: READS,
   }, (args) => run(async () => {
     const res = await listQRs(userId, { page: args.page ?? 1, limit: 20, search: args.search, type: args.type, folderId: args.folderId, placeId: args.placeId, sort: "createdAt" })
     return { codes: res.data.map((q) => summary(q as unknown as Record<string, unknown>)), pagination: res.pagination }
@@ -83,7 +91,7 @@ function buildServer(caller: ApiCaller): McpServer {
     title: "Get a QR code",
     description: "One QR code with its content, design and settings. scanUrl is the address the printed code opens.",
     inputSchema: { id: z.string().min(1).max(40) },
-    annotations: { readOnlyHint: true },
+    annotations: READS,
   }, ({ id }) => run(() => getQR(id, userId)))
 
   server.registerTool("create_qr_code", {
@@ -97,6 +105,7 @@ function buildServer(caller: ApiCaller): McpServer {
       folderId: z.string().max(40).optional(),
       placeId: z.string().max(40).optional(),
     },
+    annotations: CHANGES,
   }, (args) => run(async () => {
     const input = createQRSchema.parse({ name: args.name, type: args.type, tags: args.tags ?? [], folderId: args.folderId, placeId: args.placeId, content: { data: args.content } })
     return apiCreateQR(caller, input)
@@ -113,7 +122,7 @@ function buildServer(caller: ApiCaller): McpServer {
       folderId: z.string().max(40).nullable().optional().describe("null takes it out of its folder"),
       placeId: z.string().max(40).nullable().optional().describe("null takes it off its place"),
     },
-    annotations: { idempotentHint: true },
+    annotations: { ...CHANGES, idempotentHint: true },
   }, (args) => run(async () => {
     const input = updateQRSchema.parse({
       ...(args.name !== undefined && { name: args.name }),
@@ -129,7 +138,7 @@ function buildServer(caller: ApiCaller): McpServer {
     title: "Switch a QR code on or off",
     description: "Turns a code on or off. A code that is off shows scanners a 'not active' page (or its fallback URL).",
     inputSchema: { id: z.string().min(1).max(40), active: z.boolean() },
-    annotations: { idempotentHint: true },
+    annotations: { ...CHANGES, idempotentHint: true },
   }, ({ id, active }) => run(async () => {
     const qr = await getQR(id, userId)
     if (qr.isActive === active) return { id, isActive: active, changed: false }
@@ -139,9 +148,9 @@ function buildServer(caller: ApiCaller): McpServer {
 
   server.registerTool("delete_qr_code", {
     title: "Delete a QR code",
-    description: "Permanently deletes a code and its scan history. Printed copies stop working. Cannot be undone — confirm with the user first.",
+    description: "Permanently deletes a code and its scan history. Printed copies stop working. This cannot be undone.",
     inputSchema: { id: z.string().min(1).max(40) },
-    annotations: { destructiveHint: true },
+    annotations: CHANGES,
   }, ({ id }) => run(async () => {
     await apiDeleteQR(caller, id)
     return { id, deleted: true }
@@ -151,7 +160,7 @@ function buildServer(caller: ApiCaller): McpServer {
     title: "Scan analytics for a QR code",
     description: "Scans over the last N days (default 30, max 90): totals, by day, country, city, device, OS and browser.",
     inputSchema: { id: z.string().min(1).max(40), days: z.number().int().min(1).max(90).optional() },
-    annotations: { readOnlyHint: true },
+    annotations: READS,
   }, ({ id, days }) => run(async () => {
     await getQR(id, userId) // ownership (404 if not this account's)
     return getQRAnalytics(id, days ?? 30)
@@ -160,13 +169,13 @@ function buildServer(caller: ApiCaller): McpServer {
   server.registerTool("list_places", {
     title: "List places",
     description: "Where the account prints its codes (stores, stations…), with code counts and scans. Ids are for placeId.",
-    annotations: { readOnlyHint: true },
+    annotations: READS,
   }, () => run(() => listPlaces(userId)))
 
   server.registerTool("list_folders", {
     title: "List folders",
     description: "The account's folders of codes, with code counts. Ids are for folderId.",
-    annotations: { readOnlyHint: true },
+    annotations: READS,
   }, () => run(() => listFolders(userId)))
 
   return server
