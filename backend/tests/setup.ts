@@ -92,6 +92,19 @@ export async function truncateAll(): Promise<void> {
   }
 }
 
+/**
+ * Empties the test Redis DB key by key. Not FLUSHDB: deploy.sh runs this suite
+ * with the production Redis login, and a restricted Redis user may not flush.
+ */
+async function clearRedis(): Promise<void> {
+  let cursor = "0"
+  do {
+    const [next, keys] = await redis.scan(cursor, "COUNT", 1000)
+    if (keys.length > 0) await redis.del(...keys)
+    cursor = next
+  } while (cursor !== "0")
+}
+
 beforeEach(async () => {
   await truncateAll()
 
@@ -100,7 +113,7 @@ beforeEach(async () => {
   // so without this the 11th login attempt in a run would start 429-ing and
   // tests would fail depending on execution order.
   // Safe because .env.test pins Redis to logical DB 15 (see gen-test-env.mjs).
-  await redis.flushdb()
+  await clearRedis()
 })
 
 afterAll(async () => {
