@@ -5,6 +5,10 @@
 # First time only: chmod +x deploy.sh
 set -euo pipefail
 
+# Ctrl+C must end the deploy. Vitest catches it, stops early and exits 0, so an
+# interrupted test run counted as passed and the script went on (27 Dec 2026).
+trap 'echo; echo "!!  Interrupted, stopping here."; exit 130' INT
+
 # Must match ENV_FILE_PATH in ecosystem.config.cjs — update both if you move it.
 ENV_FILE="/home/genxqr/genxqr.env"
 

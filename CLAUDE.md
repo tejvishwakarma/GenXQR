@@ -1540,7 +1540,9 @@ random timeouts per full run, also on the pre-change code). Full run ≈ 2 min.
 **The suite also runs ON THE PRODUCTION SERVER** (deploy.sh), in the live checkout, after
 sourcing the production env file. deploy.sh rewrites `.env.test` from that file first, so a
 changed password cannot leave the tests with an old one; `gen-test-env.mjs` always moves a
-derived url to `genxqr_test` and Redis DB 15. Two consequences (found 24 Oct 2026):
+derived url to `genxqr_test` and Redis DB 15. The tests also run as the production Redis user,
+which may be restricted: app and tests must not need admin or dangerous commands such as
+FLUSHDB, KEYS or CONFIG. Two consequences (found 24 Oct 2026):
 - Anything `.env.test` leaves out is inherited from production. `vitest.config.ts` therefore
   blanks external-service credentials (Resend, SMTP, MaxMind, Google) — before that, tests
   on the server ran with the live Resend key. A new outside service's key goes in that list.
