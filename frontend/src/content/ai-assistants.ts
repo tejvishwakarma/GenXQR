@@ -16,6 +16,10 @@ import type { GuideSection } from "./generator-guides"
 export const MCP_URL = "https://genxqr.com/v1/mcp"
 export const STEPS_CHECKED = "27 December 2026"
 
+/** GenXQR's page in Glama's directory. The GitHub lists of MCP servers only accept
+ *  a server whose website links to its Glama page, so keep the link on this page. */
+export const GLAMA_URL = "https://glama.ai/mcp/connectors/com.genxqr/qr-codes"
+
 export const CLAUDE_HELP = "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
 export const CHATGPT_HELP = "https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-client-support-in-chatgpt"
 
