@@ -89,6 +89,42 @@ export const N8N_STEPS = [
   "Optional: verify the X-GenXQR-Signature header with the webhook's secret in a Code node (see Signature Verification).",
 ]
 
+// ─── AI assistants (MCP) ──────────────────────────────────────────────────────
+// ChatGPT's screens change often. These follow OpenAI's own pages, checked 31 Dec 2026:
+// developers.openai.com/plugins/deploy/connect-chatgpt and developers.openai.com/codex/mcp
+
+export const MCP_URL = "https://genxqr.com/v1/mcp"
+
+export const CLAUDE_MCP_STEPS = [
+  "Open Settings → Connectors → Add custom connector.",
+  "Name it GenXQR and enter the server URL above. Leave any client ID and secret fields empty.",
+  "Connect. You are sent to GenXQR: sign in if needed, and choose Allow.",
+]
+
+export const CHATGPT_WEB_STEPS = [
+  "Go to chatgpt.com/plugins, select the plus button, then Add custom MCP server.",
+  "Name it GenXQR and enter the server URL above. Leave any client ID and secret fields empty.",
+  "Accept the risk warning and select Create as a plugin. When you are sent to GenXQR, sign in and choose Allow.",
+  "Install the plugin. Creating it does not install it.",
+  "Start a new chat, type @ and pick GenXQR.",
+]
+
+export const CHATGPT_DESKTOP_STEPS = [
+  "Open Settings → MCP servers → Add server.",
+  "Name it genxqr, choose Streamable HTTP and enter the server URL above.",
+  "Save the server, then select Restart.",
+  "Back in the MCP servers list, select Authenticate next to genxqr. Sign in to GenXQR and choose Allow.",
+  "Start a new chat and type /mcp to check that genxqr is connected.",
+]
+
+export const CHATGPT_MCP_FIXES: { problem: string; fix: string }[] = [
+  { problem: "It is missing after a restart (desktop app)", fix: "The server was not saved, or it was added on the website, which keeps its own list. Add it again in the desktop app's settings and save it before restarting." },
+  { problem: "It is listed, but its tools don't work", fix: "The sign-in was not finished. Select Authenticate (or reconnect the plugin) and choose Allow on GenXQR. ChatGPT then appears in GenXQR under API Keys → Connected AI apps." },
+  { problem: "A chat you already had open can't see it", fix: "Start a new chat. On the website, also check that the plugin is installed, then type @ and pick it." },
+  { problem: "There is no Add custom MCP server option", fix: "Your ChatGPT plan or workspace does not allow it. In a Business workspace, only admins and owners can add one." },
+  { problem: "GenXQR says connecting needs API access", fix: "Your GenXQR account needs the Pro plan or higher." },
+]
+
 export const INTEGRATION_NOTES = [
   "Every recorded scan triggers, including repeat scans from the same phone — filter on isUnique = true to keep first scans only.",
   "Very heavy repeat scanning from one network (over 10 a minute or 100 a day on one code) still redirects people but is not recorded, so it triggers nothing.",
