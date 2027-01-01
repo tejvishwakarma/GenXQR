@@ -10,6 +10,7 @@ import { SEOMeta } from "@/components/SEOMeta"
 import {
   INTEGRATION_ACTIONS, INTEGRATION_NOTES, INTEGRATION_REQUIREMENTS, INTEGRATION_TRIGGERS,
   MAKE_INVITE_URL, MAKE_STEPS, N8N_STEPS, SCAN_FIELDS, ZAPIER_INVITE_URL, ZAPIER_STEPS,
+  CHATGPT_DESKTOP_STEPS, CHATGPT_MCP_FIXES, CHATGPT_WEB_STEPS, CLAUDE_MCP_STEPS, MCP_URL,
 } from "@/lib/integrations"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -1469,18 +1470,41 @@ function IntegrationsSection() {
           Apps that sign in (claude.ai, ChatGPT) need no API key; the others use one.
           New to this? <Link to="/ai-assistants" className="text-accent hover:text-accent-ink underline underline-offset-2">Using GenXQR from an AI assistant</Link> has step-by-step setup and example requests.
         </p>
-        <p className="text-ink font-semibold text-sm mb-2">claude.ai, Claude Desktop and ChatGPT — sign in, no key</p>
-        <ol className="list-decimal pl-5 space-y-1 text-ink-soft text-sm mb-6">
-          <li>Claude: Customize → Connectors → Add → Add custom connector. ChatGPT: Plugins → the plus button → Add custom MCP server (on plans where ChatGPT offers it).</li>
-          <li>Name it GenXQR and enter the URL <code className="text-accent bg-accent-soft px-1 rounded">https://genxqr.com/v1/mcp</code>. Leave any client ID and secret fields empty.</li>
-          <li>Connect: you are sent to GenXQR, sign in if needed, and choose Allow. The app then works with your codes.</li>
-          <li>To disconnect, use API Keys → Connected AI apps in the dashboard (or remove the connector in the app).</li>
-        </ol>
-        <p className="text-ink font-semibold text-sm mb-2">Clients that take a server URL and a header — with an API key</p>
+        <h3 className="text-ink font-semibold text-sm mb-2">Server URL</h3>
+        <CodeBlock lang="url" code={MCP_URL} />
+
+        <h3 className="text-ink font-semibold text-sm mt-6 mb-2">claude.ai and Claude Desktop — sign in, no key</h3>
+        <IntegrationSteps steps={CLAUDE_MCP_STEPS} />
+
+        <h3 id="integrations-mcp-chatgpt" className="scroll-mt-32 text-ink font-semibold text-sm mt-6 mb-2">ChatGPT on the web — sign in, no key</h3>
+        <IntegrationSteps steps={CHATGPT_WEB_STEPS} />
+
+        <h3 className="text-ink font-semibold text-sm mt-6 mb-2">ChatGPT desktop app — sign in, no key</h3>
+        <p className="text-ink-soft text-sm leading-relaxed mb-3">The desktop app keeps its own list of servers, so add GenXQR here even if you already added it on the website.</p>
+        <IntegrationSteps steps={CHATGPT_DESKTOP_STEPS} />
+        <p className="text-ink-soft text-sm leading-relaxed mb-2">
+          Or quit the app, add these lines to the end of <code className="text-accent bg-accent-soft px-1 rounded">~/.codex/config.toml</code> (on Windows, <code className="text-accent bg-accent-soft px-1 rounded">%USERPROFILE%\.codex\config.toml</code>), then open it and continue from step 4:
+        </p>
+        <CodeBlock lang="toml" code={`[mcp_servers.genxqr]\nurl = "${MCP_URL}"`} />
+
+        <h3 id="integrations-mcp-chatgpt-help" className="scroll-mt-32 text-ink font-semibold text-sm mt-6 mb-2">ChatGPT can&apos;t find GenXQR?</h3>
+        <ul className="list-disc pl-5 space-y-1 text-ink-soft text-sm mb-3">
+          {CHATGPT_MCP_FIXES.map((f) => (
+            <li key={f.problem} className="leading-relaxed"><span className="text-ink font-medium">{f.problem}:</span> {f.fix}</li>
+          ))}
+        </ul>
+        <p className="text-ink-soft text-sm leading-relaxed mb-6">
+          OpenAI changes these screens from time to time. If yours look different, see its guides for the <a href="https://developers.openai.com/plugins/deploy/connect-chatgpt" target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-ink underline underline-offset-2">website</a> and the <a href="https://developers.openai.com/codex/mcp" target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-ink underline underline-offset-2">desktop app</a>.
+        </p>
+
+        <h3 className="text-ink font-semibold text-sm mb-2">Disconnect an app</h3>
+        <p className="text-ink-soft text-sm leading-relaxed mb-6">Use API Keys → Connected AI apps in the GenXQR dashboard, or remove GenXQR in the app itself.</p>
+
+        <h3 className="text-ink font-semibold text-sm mb-2">Clients that take a server URL and a header — with an API key</h3>
         <CodeBlock lang="bash" code={`https://genxqr.com/v1/mcp\n# Header: Authorization: Bearer gxqr_live_...`} />
-        <p className="text-ink font-semibold text-sm mt-6 mb-2">Claude Code</p>
+        <h3 className="text-ink font-semibold text-sm mt-6 mb-2">Claude Code</h3>
         <CodeBlock lang="bash" code={`claude mcp add --transport http genxqr https://genxqr.com/v1/mcp \\\n  --header "Authorization: Bearer gxqr_live_..."`} />
-        <p className="text-ink font-semibold text-sm mt-6 mb-2">Cursor and other clients with remote MCP (mcp.json)</p>
+        <h3 className="text-ink font-semibold text-sm mt-6 mb-2">Cursor and other clients with remote MCP (mcp.json)</h3>
         <CodeBlock lang="json" code={`{
   "mcpServers": {
     "genxqr": {
@@ -1489,7 +1513,7 @@ function IntegrationsSection() {
     }
   }
 }`} />
-        <p className="text-ink font-semibold text-sm mt-6 mb-2">Claude Desktop with an API key instead (through the mcp-remote bridge)</p>
+        <h3 className="text-ink font-semibold text-sm mt-6 mb-2">Claude Desktop with an API key instead (through the mcp-remote bridge)</h3>
         <CodeBlock lang="json" code={`{
   "mcpServers": {
     "genxqr": {
@@ -1499,7 +1523,7 @@ function IntegrationsSection() {
     }
   }
 }`} />
-        <p className="text-ink font-semibold text-sm mt-6 mb-2">Tools</p>
+        <h3 className="text-ink font-semibold text-sm mt-6 mb-2">Tools</h3>
         <div className="border border-line rounded-xl overflow-hidden mb-4">
           <table className="w-full text-xs">
             <tbody>
