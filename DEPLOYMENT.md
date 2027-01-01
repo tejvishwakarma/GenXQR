@@ -134,7 +134,12 @@ pnpm test:setup
 The `source` line matters: there is no `backend/.env` on the server, so the script
 derives the test database from `DATABASE_URL` in the environment, swapping the
 database name to `genxqr_test`. It refuses to write anything if that swap does not
-apply, so it cannot point the suite at live data.
+apply, so it cannot point the suite at live data. Redis works the same way: the
+tests always get logical DB 15.
+
+After this first setup, every deploy rewrites `.env.test` from
+`/home/genxqr/genxqr.env`, so a changed Postgres or Redis password needs no extra
+step here.
 
 The Postgres role also needs permission to create the database. If `pnpm test:setup`
 fails with a permission error, grant it once as the superuser:

@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import crypto from 'crypto'
+import fs from 'fs'
 import path from 'path'
 
 /**
@@ -33,6 +35,70 @@ function appShellPlugin(): Plugin {
   }
 }
 
+/**
+ * Serves public/theme-init.js as /assets/theme-init-<hash of its contents>.js.
+ *
+ * The server and Cloudflare keep every .js file for a year (`immutable` in
+ * deploy/*.conf), so an edit under an unchanged name never reaches anybody who
+ * has visited before. The plain /theme-init.js stays in dist/ for pages cached
+ * before a deploy. Runs before appShellPlugin, which copies index.html.
+ */
+function hashedThemeInitPlugin(): Plugin {
+  return {
+    name: "genxqr-hashed-theme-init",
+    enforce: "post",
+    apply: (_config, env) => env.command === "build" && !env.isSsrBuild,
+    generateBundle(_options, bundle) {
+      const index = bundle["index.html"]
+      const plain = 'src="/theme-init.js"'
+      if (!index || index.type !== "asset" || !String(index.source).includes(plain)) {
+        throw new Error("genxqr-hashed-theme-init: index.html does not load /theme-init.js")
+      }
+      const source = fs.readFileSync(path.resolve(__dirname, "public/theme-init.js"), "utf8")
+      const hash = crypto.createHash("sha256").update(source).digest("hex").slice(0, 8)
+      const fileName = `assets/theme-init-${hash}.js`
+      this.emitFile({ type: "asset", fileName, source })
+      index.source = String(index.source).replace(plain, `src="/${fileName}"`)
+    },
+  }
+}
+
+/** Pages somebody can open without an account. */
+const PUBLIC_PAGE = /^src\/pages\/(marketing|static-qr|auth)\//
+
+/**
+ * Keeps the service worker's precache to the public pages.
+ *
+ * It downloads everything on its list in the background on a first visit. With
+ * every page in one script there was no choice; now the dashboard and the admin
+ * panel are separate files, and most visitors never open either. They are
+ * fetched when opened, and kept by the browser's own cache like any asset.
+ */
+function precachePublicPages<T extends { url: string }>(entries: T[]) {
+  type Chunk = { file: string; css?: string[]; imports?: string[]; dynamicImports?: string[]; isEntry?: boolean; isDynamicEntry?: boolean }
+  const manifest: Record<string, Chunk> = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, 'dist/.vite/manifest.json'), 'utf8'),
+  )
+  const keep = new Set<string>()
+  const add = (key: string) => {
+    const chunk = manifest[key]
+    if (!chunk || keep.has(chunk.file)) return
+    keep.add(chunk.file)
+    chunk.css?.forEach((file) => keep.add(file))
+    chunk.imports?.forEach(add)
+  }
+  for (const [key, chunk] of Object.entries(manifest)) {
+    if (chunk.isEntry) add(key)
+    if (!chunk.isDynamicEntry || !PUBLIC_PAGE.test(key)) continue
+    add(key)
+    // What the page loads later, such as the scanner's QR reader.
+    chunk.dynamicImports?.forEach(add)
+  }
+  const wanted = ({ url }: T) =>
+    !url.startsWith('assets/') || keep.has(url) || /-latin-[\w-]{8}\.woff2$/.test(url) || url.startsWith('assets/theme-init-')
+  return { manifest: entries.filter(wanted), warnings: [] }
+}
+
 const pwaConfig = VitePWA({
   registerType: 'autoUpdate',
   // Use the manifest.json we provide in public/
@@ -57,11 +123,14 @@ const pwaConfig = VitePWA({
       /^\/\.well-known\//,
       /^\/health$/,
       /^\/widget\.js$/,
+      // One load that has to come from the server: src/lib/staleBuild.ts.
+      /[?&]from-server=1$/,
     ],
     globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
     // The QR frame library (~2.6 MB of SVGs and fonts, public/frames) is
     // fetched on demand in the dashboard — never precached for every visitor.
     globIgnores: ['frames/**'],
+    manifestTransforms: [precachePublicPages],
     // No runtime caching of API responses. The rule that was here
     // (/^\/api\/public\//) never matched — Workbox tests a RegExp against the
     // full URL (https://…), not the path — so nothing was ever cached, and the
@@ -84,7 +153,7 @@ export default defineConfig({
   // Both are vite@7.3.1 — the mismatch is an artefact of pnpm's virtual store layout.
   // Safe to cast; runtime behaviour is identical.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  plugins: [react(), appShellPlugin(), ...(pwaConfig as unknown as any[])],
+  plugins: [react(), hashedThemeInitPlugin(), appShellPlugin(), ...(pwaConfig as unknown as any[])],
   ssr: {
     // Bundle these rather than leaving them as bare imports in the SSR output.
     //
@@ -94,11 +163,9 @@ export default defineConfig({
     // named export from CJS, so the import throws before a single route renders.
     // Bundling it lets Vite do the interop at build time.
     //
-    // It is reachable at all only because App.tsx imports every page eagerly, so
-    // the SSR bundle contains the dashboard's PDF export even though no
-    // prerendered route touches it. Code-splitting the non-marketing routes would
-    // remove this whole class of problem, and shrink the 2.5 MB client bundle
-    // besides — worth doing, but a separate change.
+    // Pages are split now (lib/lazyPage.tsx), so prerendering no longer loads the
+    // dashboard's PDF export, but the second reason below still stands.
+    //
     // `true` bundles every dependency instead of leaving bare imports for Node
     // to resolve at runtime. Two reasons, both hit while building this:
     //
@@ -115,6 +182,19 @@ export default defineConfig({
     // both classes of failure impossible rather than something to chase one
     // package at a time.
     noExternal: true,
+  },
+  build: {
+    // Which file each page was built into: scripts/prerender.mjs preloads a
+    // page's own code, precachePublicPages (above) picks what to cache.
+    manifest: true,
+    rollupOptions: {
+      output: {
+        // All icons in one file. Left alone, every icon two pages share becomes
+        // its own file, and the homepage asks for 30 of them; together they are
+        // about 17 KB.
+        manualChunks: (id) => (id.includes('/lucide-react/dist/esm/') ? 'icons' : undefined),
+      },
+    },
   },
   server: {
     host: true, // expose on LAN so mobile devices can connect

@@ -1,8 +1,4 @@
-/* Fonts are loaded via <link> in index.html, not @import here.
-   A CSS @import is only discovered after this stylesheet has been fetched and
-   parsed, which serialises the font request behind it and delays first paint.
-   The <link> is in the initial HTML, so the browser's preload scanner starts
-   the fetch immediately — a measurable LCP improvement. */
+/* Fonts: fonts.css, imported before this file in main.tsx. */
 
 @tailwind base;
 @tailwind components;
@@ -438,4 +434,16 @@
 /* Room for the dropdown chevron (see the select rule in @layer components). */
 select:not([multiple]):not([size]):not(.appearance-none) {
   padding-right: 2.25rem !important;
+}
+
+/*
+ * The cookie banner in the prerendered HTML, before React takes over
+ * (components/ConsentBanner.tsx). Hidden unless theme-init.js found no choice, and
+ * so always hidden without JavaScript, when its buttons could not work.
+ */
+.consent-early {
+  display: none;
+}
+html[data-ask-consent] .consent-early {
+  display: block;
 }

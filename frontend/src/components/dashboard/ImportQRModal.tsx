@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Upload, X, ScanLine, AlertCircle, Loader2 } from "lucide-react"
-import { decodeImageData, parseQRData, type ParsedQR } from "@/lib/qrDecode"
+import { decodeImageData } from "@/lib/qrDecode"
+import { parseQRData, type ParsedQR } from "@/lib/qrParse"
 
 interface ImportQRModalProps {
   onClose: () => void

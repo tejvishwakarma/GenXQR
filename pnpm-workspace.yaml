@@ -2,3 +2,5 @@ packages:
   - 'frontend'
   - 'backend'
   - 'integrations/*'
+  # n8n's build tools require Node 24 and have a separate lockfile.
+  - '!integrations/n8n'

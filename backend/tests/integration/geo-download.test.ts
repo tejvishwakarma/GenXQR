@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import * as maxmind from "maxmind"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { env } from "../../src/config/env.js"
 import { downloadGeoDatabase } from "../../src/services/geo.service.js"
@@ -12,13 +13,32 @@ import { downloadGeoDatabase } from "../../src/services/geo.service.js"
  * instead of an unofficial GitHub mirror with no checksum (audit, 24 Oct 2026).
  * MaxMind is stubbed: these check the pipeline, not the network.
  *
- * Everything is installed into a temp folder. deploy.sh runs this suite inside
- * the production checkout, where data/GeoLite2-City.mmdb is the LIVE database:
- * installing there re-stamped it as fresh on every deploy, so the weekly
- * refresh never ran. The live file is only read, as the archive's contents.
+ * Use synthetic data even when deploy.sh runs in the production checkout.
+ * Never package the live file or change its timestamp (used by weekly refresh).
  */
 const LIVE_DB = path.join(process.cwd(), "data", "GeoLite2-City.mmdb")
-const hasLocalDb = fs.existsSync(LIVE_DB)
+
+/** Minimal MMDB v2 fixture. One 24-bit node maps IPv4 to a fictional country. */
+function cityFixture(): Buffer {
+  // Inline MMDB strings use the 0x40 type tag and a length below 29 bytes.
+  const str = (value: string) => [0x40 + value.length, ...Buffer.from(value)]
+  return Buffer.from([
+    0, 0, 17, 0, 0, 17, // Both branches point past one node and the 16-byte separator.
+    ...Buffer.alloc(16),
+    0xe1, ...str("country"), 0xe1, ...str("iso_code"), ...str("ZZ"),
+    0xab, 0xcd, 0xef, ...Buffer.from("MaxMind.com"),
+    0xe9, // Metadata map with nine entries.
+    ...str("binary_format_major_version"), 0xa1, 2,
+    ...str("binary_format_minor_version"), 0xa0,
+    ...str("build_epoch"), 0x04, 2, 0x65, 0x92, 0, 0x80,
+    ...str("database_type"), ...str("GeoLite2-City"),
+    ...str("description"), 0xe1, ...str("en"), ...str("Synthetic test data"),
+    ...str("ip_version"), 0xa1, 4,
+    ...str("languages"), 0x01, 4, ...str("en"),
+    ...str("node_count"), 0xc1, 1,
+    ...str("record_size"), 0xa1, 24,
+  ])
+}
 
 function tempTarget(): string {
   return path.join(fs.mkdtempSync(path.join(os.tmpdir(), "geo-target-")), "GeoLite2-City.mmdb")
@@ -39,7 +59,7 @@ function buildArchive(): Buffer {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geo-test-"))
   const release = path.join(dir, "GeoLite2-City_20261020")
   fs.mkdirSync(release)
-  fs.copyFileSync(LIVE_DB, path.join(release, "GeoLite2-City.mmdb"))
+  fs.writeFileSync(path.join(release, "GeoLite2-City.mmdb"), cityFixture())
   // MaxMind's archives carry the release's build time, which tar keeps on extract.
   const built = new Date("2026-09-01T00:00:00Z")
   fs.utimesSync(path.join(release, "GeoLite2-City.mmdb"), built, built)
@@ -67,17 +87,20 @@ describe("GeoLite2 download from MaxMind", () => {
     restore = null
   })
 
-  it.skipIf(!hasLocalDb)("should install a verified release, authenticating as the account", async () => {
+  it("should install a verified release, authenticating as the account", async () => {
     restore = withCredentials()
     const archive = buildArchive()
     const seen: string[] = []
     stubMaxMind(archive, createHash("sha256").update(archive).digest("hex"), seen)
     const target = tempTarget()
-    const liveBefore = fs.statSync(LIVE_DB).mtimeMs
+    const liveBefore = fs.statSync(LIVE_DB, { throwIfNoEntry: false })?.mtimeMs
 
     await downloadGeoDatabase(target)
 
-    expect(fs.statSync(LIVE_DB).mtimeMs, "the test touched the live database").toBe(liveBefore)
+    expect(fs.statSync(LIVE_DB, { throwIfNoEntry: false })?.mtimeMs, "the test touched the live database").toBe(liveBefore)
+    const reader = await maxmind.open<maxmind.CityResponse>(target)
+    expect(reader.get("192.0.2.1")?.country?.iso_code).toBe("ZZ")
+    expect(seen).toHaveLength(2)
     // Stamped with the install time, not the archive's: the weekly age check
     // must count from our download.
     expect(Date.now() - fs.statSync(target).mtimeMs).toBeLessThan(60_000)

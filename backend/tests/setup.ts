@@ -92,6 +92,21 @@ export async function truncateAll(): Promise<void> {
   }
 }
 
+// Verify the socket and process identity before deleting any test keys.
+async function clearRedis(): Promise<void> {
+  const id = process.env["GENXQR_TEST_ID"]
+  if (!id || !redis.options.path || redis.options.path !== process.env["GENXQR_TEST_SOCKET"] ||
+      !(await redis.info("server")).split(/\r?\n/).includes("run_id:" + id)) {
+    throw new Error("Refusing to reset a non-test Redis instance")
+  }
+  let cursor = "0"
+  do {
+    const [next, keys] = await redis.scan(cursor, "COUNT", 1000)
+    if (keys.length > 0) await redis.del(...keys)
+    cursor = next
+  } while (cursor !== "0")
+}
+
 beforeEach(async () => {
   await truncateAll()
 
@@ -100,7 +115,7 @@ beforeEach(async () => {
   // so without this the 11th login attempt in a run would start 429-ing and
   // tests would fail depending on execution order.
   // Safe because .env.test pins Redis to logical DB 15 (see gen-test-env.mjs).
-  await redis.flushdb()
+  await clearRedis()
 })
 
 afterAll(async () => {

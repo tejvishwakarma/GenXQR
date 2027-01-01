@@ -91,7 +91,8 @@ genx-qr/                         ← Repository root
 │   ├── public/                   ← Static assets, manifest.json, robots.txt
 │   ├── src/
 │   │   ├── main.tsx              ← React entry, QueryClientProvider, i18n init
-│   │   ├── App.tsx               ← BrowserRouter + all route definitions
+│   │   ├── App.tsx               ← BrowserRouter + all route definitions; every page is a `lazyPage` (gotcha 25)
+│   │   ├── fonts.css             ← The three fonts, self-hosted from assets/fonts/ (gotcha 25)
 │   │   ├── index.css             ← Global Tailwind base styles + custom tokens
 │   │   ├── assets/               ← Bundled images/icons
 │   │   ├── components/
@@ -441,7 +442,8 @@ Plans live at `GET /api/billing/plans` (in `billing.routes.ts`, unauthenticated 
 - `POST /v1/mcp` — GenXQR as an MCP server (`routes/mcp.ts`, built 8 Nov 2026): Streamable HTTP, stateless (a fresh
   `McpServer` per request, JSON responses; GET/DELETE answer 405). Behind the same key/limit/quota as all of /v1, and
   under nginx's existing `/v1/` location (no vhost change). Tools: list/get/create/update/delete codes,
-  set_qr_code_active, get_qr_analytics, list_places, list_folders. Changes go through `services/api-actions.service.ts`
+  set_qr_code_active, get_qr_analytics, list_places, list_folders. Every tool needs a `title` and `...READS` or `...CHANGES`
+  (both hints; Claude's connector directory requires them, and creating counts as a change). Changes go through `services/api-actions.service.ts`
   (shared with the REST routes) so webhooks + activity log match; audit `metadata.via` = "mcp". Covered by `tests/integration/mcp.test.ts`.
 - **OAuth 2.1 for MCP** ("Sign in with GenXQR", built 8 Nov 2026 — claude.ai / ChatGPT connectors): `services/oauth.service.ts`
   (provider) + the MCP SDK's handlers in `routes/oauth.routes.ts`: `/.well-known/oauth-protected-resource/v1/mcp` (RFC 9728),
@@ -1085,6 +1087,8 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | `FAQPage.tsx` | `/faq` |
 | `UseCasesPage.tsx` | `/use-cases` |
 | `APIDocsPage.tsx` | `/api-docs` |
+| `AIAssistantsPage.tsx` | `/ai-assistants` (27 Dec 2026): the MCP server for people who don't code. Text in `content/ai-assistants.ts`; the Claude and ChatGPT steps carry the date they were checked against those companies' help pages (`STEPS_CHECKED`), and the short version in `/api-docs#integrations-mcp` changes with them. A tool added to or removed from `backend/src/routes/mcp.ts` changes `TOOLS` there too |
+| `UPIPosterPage.tsx` | `/generate/upi-poster` (27 Dec 2026): a printable UPI counter poster (A4/A5/A6, PDF or PNG at 300 dpi), drawn on a canvas by `lib/upiPoster.ts` in the browser; nothing typed is sent anywhere. **No UPI, BHIM or payment-app logos on it**: NPCI's brand guidelines require written permission. The payment link comes from `lib/upi.ts`, shared with the free UPI code |
 | `AboutPage.tsx` | `/about` |
 | `BlogPage.tsx` | `/blog` |
 | `ContactPage.tsx` | `/contact` |
@@ -1095,7 +1099,7 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | `GDPRPage.tsx` | `/gdpr` |
 | `ChangelogPage.tsx` | `/changelog` |
 | `CareersPage.tsx` | `/careers` |
-| `QRScannerPage.tsx` | `/scanner` (uses `jsqr` + camera API) |
+| `QRScannerPage.tsx` | `/scanner` (uses `jsqr` + camera API). jsQR (`lib/qrDecode.ts`) is loaded after the page is on screen; `lib/qrParse.ts` holds the text parsing. jsQR reads ONE code per picture and finds nothing when there are two of the same size, so uploads and pastes go through `readCodes` (`lib/qrDecode.ts`): the whole picture first, then each code `lib/qrLocate.ts` finds, cut out and read alone. The camera loop and `ImportQRModal` still use `decodeImageData` (one code). Paste = a window `paste` listener + the Paste Image button (`navigator.clipboard.read`). |
 
 #### Static QR Generator (`/src/pages/static-qr/`)
 | File | Routes |
@@ -1167,7 +1171,7 @@ Three layout types, rendered via React Router's nested `<Route element={<Layout 
 | File | Exports | Notes |
 |---|---|---|
 | `Navbar.tsx` | `Navbar` | Marketing navbar. Links come from the `LINKS` array at the top of the file — Features, Dynamic QR, QR Scanner, Use Cases, Pricing, Docs — and that one array feeds BOTH the desktop nav and the mobile menu, so adding a link is a single edit. Desktop nav / auth buttons / hamburger / mobile panel switch at `lg`, not `md`: all four must flip at the same width or you get both or neither. The brand lockup is `shrink-0` because it is a wide fixed-height image in a flex row — without it, any shortfall is absorbed by horizontally squashing the logo instead of by the nav. |
-| `Footer.tsx` | `Footer` | Marketing footer; `LINK_GROUPS` covers Product / Company / Legal / Policies / Tools |
+| `Footer.tsx` | `Footer` | Marketing footer; `footerColumns` covers Product / Alternatives / Dynamic QR Codes / Free Tools / Industries / Company / Legal |
 
 **Every public route must be linked from the header or footer.** `/scanner` and
 `/generate/instagram` each sat in `sitemap.xml` for a while while being reachable
@@ -1187,7 +1191,8 @@ All components are based on Radix UI primitives or custom implementations:
 - `card.tsx` — Card, CardHeader, CardTitle, CardContent, CardFooter
 - `input.tsx` — styled input wrapper
 - `select.tsx` — Radix Select wrapper
-- `social-icon.tsx` — renders SVG social media icons from `simple-icons`
+- `social-icon.tsx` — renders SVG social media icons from `simple-icons` (30 brands; dashboard and scan pages)
+- `brand-tile.tsx` — the same tile with only the footer's three brands, so public pages don't load the other 27
 - `LanguageSwitcher.tsx` — i18next language selector dropdown
 
 #### Other Components
@@ -1415,10 +1420,11 @@ workspace owner in `qr`/`team`/`settings`. Admin and billing rows are in neither
 Configured in `vite.config.ts` via `vite-plugin-pwa`:
 - `registerType: 'autoUpdate'` — SW updates in background
 - Offline cache:
-  - Static assets matching `**/*.{js,css,html,svg,png,ico,woff2}` — precached (`frames/**` excluded)
+  - Static assets matching `**/*.{js,css,html,svg,png,ico,woff2}` — precached (`frames/**` excluded). Of `/assets/`, only what the
+    marketing, generator and auth pages use (`precachePublicPages` in `vite.config.ts`): dashboard, admin and scan-page code is fetched when opened
   - `/locales/*.json` is not precached or runtime-cached (no such rule exists); nginx serves it with stale-while-revalidate
   - NO API responses are cached. The old `/^\/api\/public\//` rule never matched (Workbox tests the full URL) and was removed on purpose: `/api/public/qr` can return unlocked password-protected content (23 Oct 2026).
-- Excluded from SW (`navigateFallbackDenylist`): `/api/`, `/admin-api/`, `/r/`, `/uploads/`, `/v1/`, `/.well-known/`, `/health`, `/widget.js`.
+- Excluded from SW (`navigateFallbackDenylist`): `/api/`, `/admin-api/`, `/r/`, `/uploads/`, `/v1/`, `/.well-known/`, `/health`, `/widget.js`, and any address ending in `from-server=1`.
   Any server path a browser can NAVIGATE to must be listed, or returning visitors get the app shell's 404 (found 8 Nov 2026:
   the AI-app sign-in at /v1/oauth/authorize 404'd for anyone who had visited genxqr.com before).
 - `navigateFallback` is `/app-shell.html`, not `/index.html` — `index.html` is the prerendered homepage, and serving it for every offline navigation would flash the homepage before React swaps routes
@@ -1534,7 +1540,11 @@ TRUNCATE deadlocked/stalled against fire-and-forget writes from the previous tes
 random timeouts per full run, also on the pre-change code). Full run ≈ 2 min.
 
 **The suite also runs ON THE PRODUCTION SERVER** (deploy.sh), in the live checkout, after
-sourcing the production env file. Two consequences (found 24 Oct 2026):
+sourcing the production env file. deploy.sh rewrites `.env.test` from that file first, so a
+changed password cannot leave the tests with an old one; `gen-test-env.mjs` always moves a
+derived url to `genxqr_test` and Redis DB 15. The tests also run as the production Redis user,
+which may be restricted: app and tests must not need admin or dangerous commands such as
+FLUSHDB, KEYS or CONFIG. Two consequences (found 24 Oct 2026):
 - Anything `.env.test` leaves out is inherited from production. `vitest.config.ts` therefore
   blanks external-service credentials (Resend, SMTP, MaxMind, Google) — before that, tests
   on the server ran with the live Resend key. A new outside service's key goes in that list.
@@ -1679,7 +1689,7 @@ pnpm preview               # vite preview (serves dist/)
     which opens the editor on that type. The file's header lists what the product does NOT do (no PDF
     viewer, no YouTube embeds, no store detection, no map on business pages, no vCard bio on the page…) —
     keep page copy inside what the templates actually render.
-    **`/use-cases/<slug>`** (15 Nov 2026): eight India-first industry pages (`src/content/industry-pages.ts`,
+    **`/use-cases/<slug>`** (15 Nov 2026; `kirana` added 27 Dec 2026, split off from `retail`): nine India-first industry pages (`src/content/industry-pages.ts`,
     `pages/marketing/IndustryPage.tsx`), read into the sitemap the same way; the `/use-cases` cards link to
     them via `href`. Time-of-day routing is in the rule's own time zone since 16 Nov 2026 (whole hours, no days of the week).
     **`/compare/<slug>`** (15 Nov 2026, user OK'd naming competitors): GenXQR vs QR TIGER, Uniqode, Hovercode
@@ -1706,6 +1716,8 @@ pnpm preview               # vite preview (serves dist/)
     reloads. Where they may run: GA everywhere on genxqr.com EXCEPT scan pages (`/l/`, `/r/`) and `/admin`; Clarity
     only on PUBLIC pages (not /app, admin, auth screens or scan pages) — the dashboard/admin layouts carry
     `data-clarity-mask` for a Clarity session started on a public page. Keep the Cookie Policy §3 and Privacy §4 in step.
+    The banner is in the prerendered HTML (27 Dec 2026) so that it paints with the page; `.consent-early` (index.css) hides
+    it until React starts, unless `public/theme-init.js` found no saved choice. A new storage key must change in both files.
 
 22. **Cloudflare Turnstile is optional and enabled by two keys together** (added 25 Oct 2026, after the external
     assessment). Backend `TURNSTILE_SECRET_KEY` + frontend `VITE_TURNSTILE_SITE_KEY`. With neither set, register,
@@ -1803,3 +1815,47 @@ pnpm preview               # vite preview (serves dist/)
     - Decided not to do (ask before changing): revoke other sessions when two-factor is turned on; hash OAuth client
       secrets. Still open on the server side, not in code:
       `/uploads/` on the custom-domains vhost serves every account's files on every customer host.
+
+25. **Every page is its own download, and the fonts are ours** (26 Dec 2026). `App.tsx` used to import every page,
+    so each visitor waited for one 3.2 MB script with the dashboard and admin panel in it. Now:
+    - Pages are declared `const X = lazyPage("pages/…/X")` (`lib/lazyPage.tsx`), never imported at the top of `App.tsx`.
+      Plain `React.lazy` does not work here: it always suspends once, so prerendering would write an empty page and
+      hydration would throw the good one away. `entry-server.tsx` and `main.tsx` await `preloadRoute(path)` before rendering.
+    - Anything `App.tsx`, `Navbar`, `Footer` or `MarketingLayout` imports is downloaded by everyone. Keep `lib/api.ts`
+      (120 KB) out of them: that is why `getTokenRole` has its own file. A heavy library a page needs only after a
+      click belongs in an `import()` inside that page, as the scanner does with jsQR.
+    - `prerender.mjs` writes `<link rel="modulepreload">` for each page's own files (from `dist/.vite/manifest.json`) and
+      fails the build if a page rendered as a Suspense fallback.
+    - After a deploy an open tab asks for file names that are gone. `lib/staleBuild.ts` reloads once (at most once a minute,
+      straight from the server: `?from-server=1` keeps the service worker out of that load); if that doesn't help, `PageErrorBoundary` shows "This page didn't load".
+      It names no brand because scan pages on customers' domains can show it.
+    - The service worker answers a returning visitor from the copy saved on their last visit, so a page added by a deploy is
+      unknown to that copy. `components/UnlessOutdated.tsx` wraps "This page doesn't exist" (and the redirect for an unknown
+      blog post): it asks the server first, and reloads when the server has the page and a newer build. A new route that
+      handles an unknown `:slug` some other way needs the same wrapper.
+    - Fonts: `src/fonts.css` + `src/assets/fonts/` (Inter, Bricolage Grotesque, JetBrains Mono; OFL licences beside them).
+      They are NOT preloaded, on purpose: measured on a phone over a slow line, preloading delayed the first paint by 0.8 s.
+      Until they arrive text shows in "Inter Fallback" / "Bricolage Fallback" (the device's Arial or Roboto resized to match,
+      end of `fonts.css`, second in the lists in `tailwind.config.js`), so nothing jumps; re-measure those if a font changes.
+      Under `/assets/` because custom domains serve nothing else. The rupee sign has its own tiny files — read the header
+      of `fonts.css` before regenerating. The vhosts' CSP still allows fonts.googleapis.com / fonts.gstatic.com: unused
+      now, and safe to drop once this build has been live for a while (cached copies of the old one still ask for them).
+
+26. **The first screen must be visible without waiting for scripts** (27 Dec 2026). Google times a page by when its largest
+    text shows (LCP). `Reveal` (`components/marketing/ui.tsx`) used to start everything at `opacity-0`, so 46 public pages
+    hid their heading until React ran. Now it hides only what starts below the screen, after React has started. Don't start
+    first-screen content at opacity 0, in a class or a keyframe (`rise` in tailwind.config.js slides without fading).
+    Its trigger is the block's top edge, not a share of its height: with `threshold: 0.15` a block taller than about six
+    screens never appeared, which left the Privacy Policy blank on phones.
+    - **A `.js` file outside /assets/ is cached for a year under its name** (`immutable`, browsers and Cloudflare), so an edit
+      to it never reaches returning visitors. `theme-init.js` is therefore served as `/assets/theme-init-<hash>.js`
+      (`hashedThemeInitPlugin` in vite.config.ts); do the same for any other script added to `public/`.
+    - **`theme-init.js` applies the saved theme before the first paint**, by path: `dashboard-theme` under /app,
+      `marketing-theme` on the public pages, light on every other app route. A new route outside those two layouts must be
+      added to its list. Don't read a stored value while rendering a public page (`useState(() => localStorage…)`): the
+      markup then differs from the prerendered HTML and React rebuilds the whole page (error 418). Read it in an effect.
+    - **`theme-init.js` also replaces `localStorage` with an in-memory copy when the browser blocks it** (it throws, or is
+      null in some in-app browsers); before, those visitors got "This page didn't load" on the public pages. `sessionStorage` is left
+      alone on purpose, so keep its uses in try/catch: `lib/staleBuild.ts` relies on the failure to avoid a reload loop.
+    - `scripts/page-fingerprint.mjs` decides whether a page changed, for the sitemap's lastmod and IndexNow. It leaves out
+      the cookie banner; add anything else that is on every page and says nothing about it.

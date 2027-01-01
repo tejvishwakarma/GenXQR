@@ -28,6 +28,8 @@ export interface IndustryPageContent {
   h1: string
   accent: string
   intro: string
+  /** A free tool made for this trade: takes the hero's first button, ahead of the trial. */
+  tool?: { label: string; href: string }
   codes: IndustryCode[]
   sections: GuideSection[]
   faqs: { q: string; a: string }[]
@@ -116,12 +118,12 @@ export const INDUSTRY_PAGES: IndustryPageContent[] = [
   // ─── Retail ─────────────────────────────────────────────────────────────────
   {
     slug: "retail",
-    label: "Retail and kirana shops",
-    title: "QR Codes for Retail Shops and Kirana Stores",
+    label: "Retail shops",
+    title: "QR Codes for Retail Shops: Payments, Reviews, Offers",
     description: "QR codes for shops: UPI payment at the counter, WhatsApp orders, Google reviews, coupons, product videos and catalogues, with scans tracked per store.",
     h1: "QR codes for shops —",
     accent: "payments, orders, reviews and repeat customers",
-    intro: "A shop's counter, shelves, bags and bills are all places a customer can scan. Here is what to put on each, from a kirana counter to a chain of stores.",
+    intro: "A shop's counter, shelves, bags and bills are all places a customer can scan. Here is what to put on each, from one shop to a chain of stores.",
     codes: [
       { label: "UPI payment", href: "/generate/upi", why: "The counter code every UPI app reads. Free, no account." },
       { label: "WhatsApp", href: "/generate/whatsapp", why: "\"Order on WhatsApp next time\" on bills and bags." },
@@ -142,6 +144,8 @@ export const INDUSTRY_PAGES: IndustryPageContent[] = [
               "Shelf: product videos or a catalogue PDF next to items that need explaining.",
             ],
           },
+          "For the counter, the [UPI poster maker](/generate/upi-poster) prints your shop name, UPI ID and code on one sheet, free. For posters and parcels, where people scan with the phone camera instead of a UPI app, a different kind of UPI code works better: see [which UPI QR code to print where](/blog/upi-qr-code-for-your-shop).",
+          "Run a kirana or grocery shop? [QR codes for kirana stores](/use-cases/kirana) starts with the two free codes you need.",
         ],
       },
       {
@@ -161,6 +165,10 @@ export const INDUSTRY_PAGES: IndustryPageContent[] = [
     ],
     faqs: [
       {
+        q: "Which QR code should a shop start with?",
+        a: "Start with UPI payments at the counter, because every customer passes it. GenXQR's free UPI poster maker prints one with your shop name and UPI ID. Then add a Google review code on the bill.",
+      },
+      {
         q: "Is a UPI QR code from GenXQR free?",
         a: "Yes. The free UPI generator makes a code with your UPI ID and business name, with no account. Payments go straight to your bank account; GenXQR is not involved and charges nothing.",
       },
@@ -171,6 +179,126 @@ export const INDUSTRY_PAGES: IndustryPageContent[] = [
       {
         q: "Can I track scans for each of my stores?",
         a: "Yes. Give each store its own code and assign it to a place; analytics show scans per place.",
+      },
+    ],
+  },
+
+  // ─── Kirana ─────────────────────────────────────────────────────────────────
+  {
+    slug: "kirana",
+    label: "Kirana stores",
+    title: "Kirana Store QR Codes: UPI and WhatsApp Orders",
+    description: "QR codes for a kirana store: a free printable UPI poster for the counter, WhatsApp orders from bills and bags, Google reviews and festival offers. Step by step.",
+    h1: "QR codes for your kirana store —",
+    accent: "UPI at the counter, orders on WhatsApp",
+    intro: "Two free codes cover most of what a kirana store needs: one to take UPI payments and one to take orders. Here is how to make both, where to stick them, and when a paid code is worth it.",
+    tool: { label: "Make a free UPI poster", href: "/generate/upi-poster" },
+    codes: [
+      { label: "UPI counter", href: "/generate/upi-poster", why: "A poster with your shop name and UPI ID, ready to print. Free." },
+      { label: "WhatsApp order", href: "/generate/whatsapp", why: "Customers send their list, you keep it packed. Free." },
+      { label: "Phone number", href: "/generate/phone", why: "On the shutter, for customers who would rather call. Free." },
+      { label: "Google review", href: "/qr-codes/google-review", why: "More reviews on your Google listing, so people nearby find you." },
+      { label: "Coupon", href: "/qr-codes/coupon", why: "Print it on bags once, change the offer for every festival." },
+      { label: "Business page", href: "/qr-codes/business", why: "Your hours, address and phone on one page you can update." },
+    ],
+    sections: [
+      {
+        heading: "Start with two free codes",
+        blocks: [
+          "Both are free, need no account and never expire.",
+          {
+            steps: [
+              "UPI for payments. Open the [UPI poster maker](/generate/upi-poster), type your shop's name and UPI ID, and print the poster in A4 or A5. Customers scan it with any UPI app and type the amount.",
+              "WhatsApp for orders. Open the [WhatsApp QR code generator](/generate/whatsapp), type your number and a ready message such as \"Hi, I'd like to order\", and download the code.",
+              "Test both from someone else's phone. Pay yourself ₹1 and check the name that shows, then send yourself one order.",
+            ],
+          },
+          "One UPI poster is enough. UPI codes work across apps, so a customer with PhonePe can scan the same code as a customer with Google Pay, Paytm or BHIM. If your bank or payment app already gave you a printed code or a sound box, keep using that for payments and make only the WhatsApp code.",
+        ],
+      },
+      {
+        heading: "Where to put each code in the shop",
+        blocks: [
+          {
+            list: [
+              "Counter: the UPI poster at eye level, facing the customer. Keep the WhatsApp code a little away from it, so nobody scans the wrong one.",
+              "Shutter: the WhatsApp code with a line like \"Closed? Send your list, we'll pack it for the morning.\" People walk past after you close too.",
+              "Bill or carry bag: the WhatsApp code again, with \"Order on WhatsApp next time\". This is the one that goes home with the customer.",
+              "Delivery bag: a small A6 UPI card, so your delivery person can take payment at the door.",
+            ],
+          },
+          "Write what each code does right next to it: people scan more readily when they know what they will get.",
+        ],
+      },
+      {
+        heading: "Taking orders on WhatsApp",
+        blocks: [
+          "The code opens a chat with your number, with your message already typed. The customer adds their list and sends it. There is no app to install, and no commission. Some messages you can copy:",
+          {
+            list: [
+              "Hi, I'd like to order for home delivery. My list:",
+              "नमस्ते, मुझे सामान मंगवाना है। मेरी लिस्ट:",
+              "Hi, please keep this ready. I'll pick it up at:",
+            ],
+          },
+          "Reply with the total and the time it will be ready. The customer can pay at the counter or to your UPI ID.",
+        ],
+      },
+      {
+        heading: "Regular customers and monthly accounts",
+        blocks: [
+          "The poster also shows your UPI ID in letters. Customers who settle their khata once a month can save it in their UPI app and pay from home.",
+          "GenXQR doesn't keep your khata and can't see who has paid. Check payments in your own UPI app or bank messages before you strike off an entry.",
+        ],
+      },
+      {
+        heading: "When a paid code is worth it",
+        blocks: [
+          "If the two free codes do the job, you don't need anything else. Paid codes, from ₹299 a month after a 14-day free trial, help when you want to change something after printing or count scans:",
+          {
+            list: [
+              "Festival offers: print a [coupon code](/qr-codes/coupon) on your bags once. Switch the offer from Rakhi to Diwali to Holi in the dashboard, and bags already in customers' homes show the new one.",
+              "Google reviews: put a [review code](/qr-codes/google-review) on the bill and see how many customers scan it.",
+              "Opening hours: a [business page code](/qr-codes/business) on the shutter always shows today's hours, holidays included, once you update the page.",
+            ],
+          },
+          "Running more than one shop, or a bigger store? See [QR codes for retail shops](/use-cases/retail).",
+        ],
+      },
+      {
+        heading: "Keep the counter code safe",
+        blocks: [
+          {
+            list: [
+              "Check your poster now and then. Someone can stick their own code over yours.",
+              "Look for the money in your own UPI app, not on the customer's screen. A payment screenshot can be faked.",
+              "Tell your staff: nobody needs to scan a code or enter a PIN to receive money.",
+            ],
+          },
+          "More on this, and on which UPI code to print on a poster or an invoice, is in [UPI QR codes for your shop](/blog/upi-qr-code-for-your-shop).",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I get a QR code for my kirana store?",
+        a: "For payments, type your shop's name and UPI ID in GenXQR's free UPI poster maker and print the PDF. For orders, make a free WhatsApp QR code with your number. Neither needs an account. Test both from another phone before you put them up.",
+      },
+      {
+        q: "Do I need separate QR codes for Google Pay, PhonePe and Paytm?",
+        a: "No. UPI codes work across apps, so one code takes payments from Google Pay, PhonePe, Paytm, BHIM and bank apps.",
+      },
+      {
+        q: "I already have a QR code from my bank or payment app. Do I need another one?",
+        a: "Not for payments. Keep using the one you have, especially if it comes with a sound box. A WhatsApp code for orders and a Google review code are the useful ones to add.",
+      },
+      {
+        q: "Can customers order from my kirana store without an app or website?",
+        a: "Yes, on WhatsApp. They scan your WhatsApp code, a chat with your shop opens with a message already typed, and they send their list. You reply with the total and keep the order ready.",
+      },
+      {
+        q: "Does GenXQR take a share of my payments?",
+        a: "No. Payments go from the customer's UPI app straight to your bank account. GenXQR is not part of the payment and charges nothing on it.",
       },
     ],
   },

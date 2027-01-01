@@ -11,11 +11,12 @@ export const SCANNER_SECTIONS: GuideSection[] = [
   {
     heading: "How to scan a QR code online",
     blocks: [
-      "There are two ways, and both work on phones and computers:",
+      "There are three ways, on phones and computers:",
       {
         steps: [
           "With your camera: tap Enable Camera, allow camera access when your browser asks, and point the camera at the code. On a phone, Flip switches between the front and back cameras. The result appears as soon as the code is read.",
-          "From an image: click Upload Image, or drag a picture onto it. Use this for a QR code in a screenshot, a photo, a PDF you took a screenshot of, or an email attachment, when there's no second phone to scan your screen with.",
+          "From an image: click the upload box and choose a picture, or drag one onto it. Use this for a photo, a saved screenshot or an email attachment.",
+          "By pasting: take a screenshot or copy a picture, then press Ctrl+V (⌘V on a Mac) anywhere on this page, or tap Paste Image. This is the quickest way to read a code that's on your own screen, with no second phone and no file to save.",
         ],
       },
       "Nothing is installed and you don't need an account.",
@@ -36,6 +37,7 @@ export const SCANNER_SECTIONS: GuideSection[] = [
         ],
       },
       "It also reads codes in brand colours, low-contrast codes and inverted (light-on-dark) codes, which many basic scanners miss.",
+      "If a picture holds several QR codes, such as a poster, a menu or a sheet of labels, the scanner lists each one so you can open them separately. Codes with the same contents are listed once. The camera reads one code at a time.",
     ],
   },
   {
@@ -70,11 +72,15 @@ export const SCANNER_SECTIONS: GuideSection[] = [
 export const SCANNER_FAQS: { q: string; a: string }[] = [
   {
     q: "How do I scan a QR code from an image or screenshot?",
-    a: "Click Upload Image on this page and choose the picture, or drag it onto the box. The scanner reads the QR code from the image and shows what it contains. It works with PNG, JPG, WEBP and GIF images.",
+    a: "Click the upload box on this page and choose the picture, drag it onto the box, or paste it with Ctrl+V (⌘V on a Mac). The scanner reads the QR code from the image and shows what it contains. It works with PNG, JPG, WEBP and GIF images.",
   },
   {
     q: "Can I scan a QR code on my laptop or computer?",
     a: "Yes. Allow your laptop's webcam and hold the code up to it, or upload an image or screenshot of the code. No app is needed; it runs in the browser.",
+  },
+  {
+    q: "Can I scan several QR codes in one picture?",
+    a: "Yes. Upload or paste a picture with more than one QR code and the scanner lists what each one contains, from top to bottom. Each code needs to be sharp and fully visible, with a little empty space around it. The camera reads one code at a time.",
   },
   {
     q: "Is this QR code scanner free and safe?",

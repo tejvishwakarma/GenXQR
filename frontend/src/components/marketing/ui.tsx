@@ -33,6 +33,13 @@ export function Eyebrow({ children, className = "" }: { children: ReactNode; cla
 }
 
 // ── Scroll reveal — fades + rises content in once as it enters the viewport ──
+/**
+ * Only for content that starts below the screen. Everything is visible in the
+ * prerendered HTML and stays so if it is on screen when React starts: hiding it
+ * until then left most pages without their heading for the first seconds on a
+ * slow phone, which is also what Google times a page by (LCP), and blank for good
+ * if the scripts failed.
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -43,19 +50,28 @@ export function Reveal({
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(false)
+  const [state, setState] = useState<"still" | "waiting" | "revealed">("still")
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    let first = true
     const io = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        const entry = entries[entries.length - 1]!
         if (entry.isIntersecting) {
-          setShown(true)
+          setState((s) => (s === "waiting" ? "revealed" : s))
           io.disconnect()
+        } else if (first) {
+          // Hidden while still out of sight, so nobody sees it go.
+          if (entry.boundingClientRect.top >= window.innerHeight) setState("waiting")
+          else io.disconnect()
         }
+        first = false
       },
-      { threshold: 0.15, rootMargin: "0px 0px -10% 0px" },
+      // Counted from the block's top edge, not a share of its height: 15% of the
+      // Privacy Policy is taller than a phone's screen, so it never appeared there.
+      { rootMargin: "0px 0px -15% 0px" },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -65,11 +81,11 @@ export function Reveal({
     <div
       ref={ref}
       className={cn(
-        "transition-all duration-700 ease-out",
-        shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6",
+        state === "waiting" && "opacity-0 translate-y-6",
+        state === "revealed" && "transition-all duration-700 ease-out opacity-100 translate-y-0",
         className,
       )}
-      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+      style={delay && state === "revealed" ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}
     </div>

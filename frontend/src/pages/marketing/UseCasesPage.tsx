@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import {
   Utensils,
   ShoppingBag,
+  Store,
   CalendarDays,
   Stethoscope,
   GraduationCap,
@@ -119,7 +120,7 @@ const USE_CASES_JSON_LD = [
 
 // ─── Use case data ────────────────────────────────────────────────────────────
 // Deliverable 4: Full benefit-led copy rewrite, India-first use cases
-// Expanded from 6 to 9 industries (competitive gap vs QR Tiger's 12)
+// Expanded from 6 to 10 industries (competitive gap vs QR Tiger's 12)
 // NOTE: `color`/`iconColor` from the pre-redesign version were literal
 // zinc/violet-style Tailwind classes tied to the old dark-only theme. They are
 // replaced 1:1 below with `tint` — the closest matching IconTile tint — so the
@@ -165,6 +166,20 @@ const useCases: UseCase[] = [
       "Scan-by-city analytics for store performance",
     ],
     outcome: "Packaging that keeps working after purchase",
+  },
+  {
+    icon: Store,
+    title: "Kirana Stores",
+    href: "/use-cases/kirana",
+    tint: "emerald",
+    desc: "Two free codes cover most of what a neighbourhood shop needs: a UPI poster for the counter, and a WhatsApp code that lets customers send their list from home.",
+    features: [
+      "Free UPI poster to print",
+      "Orders on WhatsApp, no app needed",
+      "Works with every UPI app",
+      "Festival offers on carry bags",
+    ],
+    outcome: "Paid at the counter, ordered from home",
   },
   {
     icon: CalendarDays,
@@ -268,7 +283,7 @@ const useCases: UseCase[] = [
 // Deliverable 4: Stat bar — removed "target" qualifier, added INR anchor
 
 const stats: { value: string; label: string; icon: ComponentType<{ size?: number; className?: string }>; tint: IconTint }[] = [
-  { value: "9", label: "industries covered", icon: Layers, tint: "violet" },
+  { value: "10", label: "industries covered", icon: Layers, tint: "violet" },
   { value: "< 1s", label: "live destination edits", icon: RefreshCw, tint: "blue" },
   { value: "₹299", label: "per month to start", icon: IndianRupee, tint: "emerald" },
 ]
@@ -338,12 +353,13 @@ export default function UseCasesPage() {
   return (
     <div className="bg-paper">
       {/*
-        Deliverable 1: SEO title (51 chars) — target keyword: "qr code generator"
+        SEO title — target keyword: "qr codes for business". The homepage owns
+        "qr code generator"; this page must not compete with it (25 Dec 2026).
         Deliverable 2: Meta description (151 chars) — benefit-led with CTA
         Deliverable 8: JSON-LD — SoftwareApplication + FAQPage
       */}
       <SEOMeta
-        title="QR Code Generator: Use Cases Across Every Industry"
+        title="QR Codes for Business: Use Cases by Industry"
         description="QR codes for restaurants, retailers, events, clinics and schools in India: create, track and update them in one place. Free to start, plans from ₹299/month."
         url="/use-cases"
         jsonLd={USE_CASES_JSON_LD}
@@ -351,18 +367,14 @@ export default function UseCasesPage() {
 
       {/* ── Hero + stat bar ───────────────────────────────────────────────── */}
       {/*
-        Deliverable 3: H1 rewrite — differs from title tag
-        Deliverable 6: 3 A/B variants
-          Variant A (active): "The QR Code Generator Built for Real Business Workflows"
-          Variant B: "Stop Reprinting. Start Tracking. QR Codes Built for Your Industry."
-          Variant C: "One QR Code Tool. Every Industry. Every Campaign."
+        H1 follows the title's keyword ("QR codes for business").
       */}
       <PageHero
         eyebrow="Use cases by industry"
         title={
           <>
-            The QR code generator built for{" "}
-            <span className="text-accent">real business workflows</span>
+            QR codes for business,{" "}
+            <span className="text-accent">by industry</span>
           </>
         }
         intro="Every industry has QR codes stuck on printed materials that can't be changed. GenXQR makes them editable, trackable, and controllable — without reprinting a single page."
@@ -393,13 +405,12 @@ export default function UseCasesPage() {
       </PageHero>
 
       {/* ── Industry cards ───────────────────────────────────────────────── */}
-      {/* Deliverable 4: All 9 cards — benefit-led copy, India-first context */}
-      {/* Competitive gap fix: expanded from 6 → 9 industries */}
+      {/* Deliverable 4: All 10 cards — benefit-led copy, India-first context */}
       <section className="py-16 md:py-20 bg-paper">
         <MktContainer>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {useCases.map((useCase, i) => (
-              <Reveal key={useCase.title} delay={i * 60}>
+              <Reveal key={useCase.title} delay={i * 60} className="lg:last:col-start-2">
                 <MktCard className="flex flex-col h-full">
                   <IconTile icon={useCase.icon} tint={useCase.tint} />
                   <h3 className="mt-4 text-lg font-bold font-display text-ink">{useCase.title}</h3>

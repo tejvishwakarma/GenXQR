@@ -239,7 +239,7 @@ const faqs = [
 const metrics = [
   { icon: RefreshCw, tint: "blue" as IconTint, value: "< 1s", label: "destination update time" },
   { icon: IndianRupee, tint: "emerald" as IconTint, value: "₹299", label: "per month to start" },
-  { icon: Zap, tint: "amber" as IconTint, value: "16", label: "QR content types" },
+  { icon: Zap, tint: "amber" as IconTint, value: "20", label: "QR content types" },
 ]
 
 const missionPoints = [

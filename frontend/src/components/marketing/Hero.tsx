@@ -51,8 +51,10 @@ export function MarketingHero() {
         {/* Copy — centered on mobile/tablet, left-aligned once the two-column layout kicks in at lg */}
         <div className="animate-rise text-center lg:text-left">
           <Eyebrow>The QR platform for business</Eyebrow>
-          <h1 className="mt-5 text-[2.6rem] leading-[1.02] sm:text-6xl sm:leading-[0.98] font-bold font-display tracking-tightest text-ink">
-            QR codes that keep working{" "}
+          {/* The vw size keeps the nowrap phrase inside narrow phones: at a fixed
+              2.6rem it was cut off below about 400px. */}
+          <h1 className="mt-5 text-[min(2.6rem,9.2vw)] leading-[1.02] sm:text-6xl sm:leading-[0.98] font-bold font-display tracking-tightest text-ink">
+            The QR code generator for codes that keep working{" "}
             <span className="relative whitespace-nowrap">
               after you print them
               <span className="absolute left-0 -bottom-1 h-[6px] w-full rounded-full bg-accent/25" />

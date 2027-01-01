@@ -48,6 +48,15 @@ function loadTestEnv(): Record<string, string> {
   ]
   for (const key of EXTERNAL_CREDENTIALS) parsed[key] ??= ""
 
+  // Never trust REDIS_URL from .env.test or the deployment shell.
+  const socket = process.env["GENXQR_TEST_SOCKET"]
+  const id = process.env["GENXQR_TEST_ID"]
+  if (!socket || !/^\/tmp\/genxqr-redis-[A-Za-z0-9]{6}\/redis[.]sock$/.test(socket) ||
+      !id || !/^[a-f0-9]{40}$/.test(id) || !fs.lstatSync(socket).isSocket()) {
+    throw new Error("Run pnpm test or pnpm test:watch to start a private Redis instance")
+  }
+  parsed["REDIS_URL"] = socket
+  parsed["GENXQR_TEST_ID"] = id
   return parsed
 }
 

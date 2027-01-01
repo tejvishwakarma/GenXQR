@@ -1,7 +1,7 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom"
 import type { ReactElement } from "react"
 import { QrCode, LayoutDashboard, BarChart3, Settings, CreditCard, PlusCircle, Users, Key, Layers, LogOut, ChevronDown, Bell, Search, Menu, X, Sun, Moon, Webhook, ShieldCheck, UserCheck, Flag, Clock, LifeBuoy, Gift, Globe, History, KeyRound, Briefcase, MapPin } from "lucide-react"
-import { useState, useMemo, useEffect, useRef } from "react"
+import { Suspense, useState, useMemo, useEffect, useRef } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -845,7 +845,9 @@ export function DashboardLayout() {
               </Link>
             </div>
           ) : null}
-          <Outlet />
+          <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

@@ -96,7 +96,7 @@ export const N8N_STEPS = [
 export const MCP_URL = "https://genxqr.com/v1/mcp"
 
 export const CLAUDE_MCP_STEPS = [
-  "Open Settings → Connectors → Add custom connector.",
+  "Open Customize → Connectors, select Add, then Add custom connector.",
   "Name it GenXQR and enter the server URL above. Leave any client ID and secret fields empty.",
   "Connect. You are sent to GenXQR: sign in if needed, and choose Allow.",
 ]

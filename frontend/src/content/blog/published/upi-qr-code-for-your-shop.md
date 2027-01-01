@@ -30,7 +30,7 @@ When the amount is left out, the customer types it. When it is included, the app
 A direct UPI code holds that payment link itself. When a customer scans it **inside Google Pay, PhonePe, Paytm, BHIM or their bank's app**, the app fills in your details and they just enter the amount and their PIN.
 
 - **Best for:** the shop counter, the delivery bag, anywhere a customer is about to pay and already has a UPI app open.
-- **Free, with no account:** make one on GenXQR's [free UPI QR code generator](/generate/upi) and download it as an image. You enter your UPI ID, the name to show, and optionally an amount and a note.
+- **Free, with no account:** make one on GenXQR's [free UPI QR code generator](/generate/upi) and download it as an image, or print a ready-made counter poster with the [UPI poster maker](/generate/upi-poster). You enter your UPI ID, the name to show, and optionally an amount and a note.
 - **Limits:** it can never be changed (a new UPI ID means a new code), and you can't see how many people scanned it.
 
 If your bank or payment app has already given you a merchant QR for the counter, that does the same job. Keep using it there.
@@ -108,4 +108,4 @@ And three habits that protect the shop:
 
 **Do customers need to install anything?** No. A direct code is read by the UPI app they already have, and a payment page opens in their phone's browser.
 
-Make a [free direct UPI code](/generate/upi) for your counter now, or [try a UPI payment page](/signup) free for 14 days. For restaurants, see also our guide to [QR code menus](/blog/qr-code-menu-for-restaurants).
+Make a [free direct UPI code](/generate/upi) for your counter now, or [try a UPI payment page](/signup) free for 14 days. For the other codes a shop can use, see [QR codes for kirana stores](/use-cases/kirana) and [for retail shops](/use-cases/retail). For restaurants, see our guide to [QR code menus](/blog/qr-code-menu-for-restaurants).

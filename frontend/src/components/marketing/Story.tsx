@@ -71,40 +71,40 @@ const GROUPS = [
     group: "Link & web",
     items: [
       { icon: Link2, label: "Website / URL", href: "/generate/url" },
-      { icon: List, label: "Multi-link page" },
+      { icon: List, label: "Multi-link page", href: "/qr-codes/link-in-bio" },
       { icon: Wifi, label: "WiFi access", href: "/generate/wifi" },
-      { icon: UtensilsCrossed, label: "Menu" },
+      { icon: UtensilsCrossed, label: "Menu", href: "/qr-codes/menu" },
     ],
   },
   {
     group: "Contact & business",
     items: [
-      { icon: Contact, label: "vCard" },
-      { icon: Building2, label: "Business info" },
-      { icon: Smartphone, label: "App download" },
-      { icon: Ticket, label: "Coupon" },
+      { icon: Contact, label: "vCard", href: "/qr-codes/vcard" },
+      { icon: Building2, label: "Business info", href: "/qr-codes/business" },
+      { icon: Smartphone, label: "App download", href: "/qr-codes/app" },
+      { icon: Ticket, label: "Coupon", href: "/qr-codes/coupon" },
       { icon: IndianRupee, label: "UPI payment", href: "/generate/upi" },
-      { icon: Star, label: "Google review" },
-      { icon: CalendarDays, label: "Event" },
-      { icon: ClipboardList, label: "Lead form" },
+      { icon: Star, label: "Google review", href: "/qr-codes/google-review" },
+      { icon: CalendarDays, label: "Event", href: "/qr-codes/event" },
+      { icon: ClipboardList, label: "Lead form", href: "/qr-codes/form" },
     ],
   },
   {
     group: "Media",
     items: [
-      { icon: FileText, label: "PDF document" },
-      { icon: Video, label: "Video" },
-      { icon: Music, label: "Audio / MP3" },
-      { icon: Images, label: "Image gallery" },
+      { icon: FileText, label: "PDF document", href: "/qr-codes/pdf" },
+      { icon: Video, label: "Video", href: "/qr-codes/video" },
+      { icon: Music, label: "Audio / MP3", href: "/qr-codes/mp3" },
+      { icon: Images, label: "Image gallery", href: "/qr-codes/image-gallery" },
     ],
   },
   {
     group: "Social",
     items: [
-      { icon: Share2, label: "Social profiles" },
+      { icon: Share2, label: "Social profiles", href: "/qr-codes/social-media" },
       { icon: MessageCircle, label: "WhatsApp", href: "/generate/whatsapp" },
       { icon: Instagram, label: "Instagram", href: "/generate/instagram" },
-      { icon: Facebook, label: "Facebook" },
+      { icon: Facebook, label: "Facebook", href: "/qr-codes/facebook" },
     ],
   },
 ]
@@ -116,7 +116,7 @@ export function QrTypes() {
         <SectionHead
           eyebrow="One code for everything"
           title={<>Every kind of QR code your business needs</>}
-          intro="Sixteen content types, grouped by what you're trying to do — not a wall of icons to decode."
+          intro="Twenty content types, grouped by what you're trying to do — not a wall of icons to decode."
           align="center"
         />
         <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -134,15 +134,11 @@ export function QrTypes() {
                     </>
                   )
                   const rowClass = "group flex items-center gap-3 rounded-xl px-2.5 py-2 -mx-2.5 hover:bg-accent-soft transition-colors"
-                  // Types with their own free generator page link to it (internal
-                  // links help those pages rank); the rest are dashboard-only.
+                  // Every type links to its own page: the free generator where
+                  // there is one, otherwise the dynamic type's page.
                   return (
                     <li key={it.label}>
-                      {"href" in it && it.href ? (
-                        <Link to={it.href} className={rowClass}>{inner}</Link>
-                      ) : (
-                        <div className={`${rowClass} cursor-default`}>{inner}</div>
-                      )}
+                      <Link to={it.href} className={rowClass}>{inner}</Link>
                     </li>
                   )
                 })}

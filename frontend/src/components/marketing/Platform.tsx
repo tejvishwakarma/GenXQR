@@ -1,8 +1,10 @@
+import type { ComponentType } from "react"
 import {
   MapPin, Check, Split, Route, Layers, Users, Code2, Plug,
   ShoppingBag, UtensilsCrossed, CalendarDays, Home, Package, Megaphone,
   Lock, Timer, ShieldCheck, Power,
 } from "lucide-react"
+import { Link } from "react-router-dom"
 import { MktContainer, SectionHead, Eyebrow, MktButton, FinderGlyph } from "./ui"
 import { cn } from "@/lib/utils"
 
@@ -161,11 +163,12 @@ export function PowerFeatures() {
 }
 
 // ── Use cases ─────────────────────────────────────────────────────────────────
-const USE_CASES = [
-  { icon: ShoppingBag, title: "Retail & packaging", body: "Product info, authenticity, and re-order links on every package." },
-  { icon: UtensilsCrossed, title: "Restaurants", body: "Digital menus you can update without reprinting a thing." },
-  { icon: CalendarDays, title: "Events", body: "Tickets, check-ins, schedules, and post-event surveys." },
-  { icon: Home, title: "Real estate", body: "Listing pages and virtual tours on signage and flyers." },
+// `href` is the industry's own page (content/industry-pages.ts), when it has one.
+const USE_CASES: { icon: ComponentType<{ size?: number }>; title: string; body: string; href?: string }[] = [
+  { icon: ShoppingBag, title: "Retail & packaging", body: "Product info, authenticity, and re-order links on every package.", href: "/use-cases/retail" },
+  { icon: UtensilsCrossed, title: "Restaurants", body: "Digital menus you can update without reprinting a thing.", href: "/use-cases/restaurants" },
+  { icon: CalendarDays, title: "Events", body: "Tickets, check-ins, schedules, and post-event surveys.", href: "/use-cases/events" },
+  { icon: Home, title: "Real estate", body: "Listing pages and virtual tours on signage and flyers.", href: "/use-cases/real-estate" },
   { icon: Package, title: "Logistics", body: "Track-and-trace and asset labels that never go stale." },
   { icon: Megaphone, title: "Marketing", body: "Campaign QR with A/B tests and per-scan analytics." },
 ]
@@ -177,15 +180,28 @@ export function MarketingUseCases() {
         <SectionHead eyebrow="Solutions" title={<>Built for the way real businesses use QR</>} align="center" />
         <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {USE_CASES.map((u) => (
-            <div key={u.title} className="group rounded-[20px] border border-line bg-paper-pure p-6 shadow-card hover:-translate-y-0.5 hover:shadow-lift transition-all">
+            <div key={u.title} className="group relative rounded-[20px] border border-line bg-paper-pure p-6 shadow-card hover:-translate-y-0.5 hover:shadow-lift transition-all">
               <span className="grid place-items-center w-11 h-11 rounded-xl bg-ink/[0.04] text-ink group-hover:bg-accent group-hover:text-white transition-colors">
                 <u.icon size={20} />
               </span>
-              <h3 className="mt-5 text-lg font-bold font-display text-ink">{u.title}</h3>
+              <h3 className="mt-5 text-lg font-bold font-display text-ink">
+                {/* The link's ::after covers the card, so the whole card is
+                    clickable while the link text stays just the industry. */}
+                {u.href ? (
+                  <Link to={u.href} className="after:absolute after:inset-0 after:rounded-[20px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent/50">
+                    {u.title}
+                  </Link>
+                ) : u.title}
+              </h3>
               <p className="mt-2 text-[14.5px] leading-relaxed text-ink-soft">{u.body}</p>
             </div>
           ))}
         </div>
+        <p className="mt-10 text-center text-[15px] text-ink-soft">
+          <Link to="/use-cases" className="font-medium text-accent hover:text-accent-ink underline underline-offset-2">
+            See QR codes for every industry
+          </Link>
+        </p>
       </MktContainer>
     </section>
   )

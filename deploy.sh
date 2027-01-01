@@ -5,6 +5,10 @@
 # First time only: chmod +x deploy.sh
 set -euo pipefail
 
+# Ctrl+C must end the deploy. Vitest catches it, stops early and exits 0, so an
+# interrupted test run counted as passed and the script went on (27 Dec 2026).
+trap 'echo; echo "!!  Interrupted, stopping here."; exit 130' INT
+
 # Must match ENV_FILE_PATH in ecosystem.config.cjs — update both if you move it.
 ENV_FILE="/home/genxqr/genxqr.env"
 
@@ -68,6 +72,11 @@ elif [ ! -f backend/.env.test ]; then
   echo "!!  Refusing to deploy unverified."
   exit 1
 else
+  # Refresh the test Postgres login. The test runner supplies its own Redis
+  # socket so this file never needs the production Redis password.
+  echo "==> refreshing backend/.env.test"
+  (cd backend && GENXQR_PRIVATE_TEST_REDIS=1 node scripts/gen-test-env.mjs >/dev/null)
+
   # Bring the TEST database up to date with any migrations just pulled in.
   # Without this, new tables are missing there and the suite fails for a reason
   # that has nothing to do with the code being deployed.

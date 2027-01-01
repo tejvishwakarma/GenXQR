@@ -37,7 +37,7 @@ const FEATURES_JSON_LD = [
         "name": "Free Plan",
         "price": "0",
         "priceCurrency": "INR",
-        "description": "Static QR codes — URL, WiFi, WhatsApp, Instagram, SMS, phone. No account needed.",
+        "description": "12 static QR code types: URL, WiFi, WhatsApp, Instagram, UPI, SMS, phone, vCard, email, location, YouTube and plain text. No account needed.",
       },
       {
         "@type": "Offer",
@@ -65,7 +65,7 @@ const FEATURES_JSON_LD = [
       "Real-time scan analytics — city, device, OS, browser",
       "Dynamic QR codes — edit destination after printing",
       "Smart routing — route by country, device, time of day",
-      "16 QR code content types",
+      "20 QR code content types",
       "Password protection and scan limits",
       "Team workspaces with admin, editor and viewer roles",
       "REST API with API key authentication",
@@ -311,7 +311,7 @@ export default function FeaturesPage() {
       {/* Deliverable 1 & 2: SEO title + meta description */}
       {/* Deliverable 8: JSON-LD schema */}
       <SEOMeta
-        title="QR Code Generator: Analytics, Routing & API"
+        title="QR Code Features: Analytics, Routing & API"
         description="Create QR codes that track every scan by city and device, update after printing, and route by country or OS. 20 types, A/B testing, REST API. Free to start."
         url="/features"
         jsonLd={FEATURES_JSON_LD}

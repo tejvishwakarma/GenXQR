@@ -5,8 +5,8 @@
  *
  * Only CHANGED pages are submitted, as the protocol asks
  * (https://www.indexnow.org/documentation): each prerendered page is hashed,
- * with the build-specific /assets/<hash> references stripped so a code-only
- * change does not count as new content, and compared with what the last
+ * in a way that leaves a code-only change out (page-fingerprint.mjs), and
+ * compared with what the last
  * successful run submitted (.indexnow-state.json, gitignored, kept on the
  * server). Pages dropped from the sitemap are submitted once too, so engines
  * re-crawl them and see they are gone or noindex. The first run submits all.
@@ -25,11 +25,11 @@
  *   node scripts/indexnow.mjs            # show what would be submitted
  *   node scripts/indexnow.mjs --submit   # submit (deploy.sh only)
  */
-import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { PUBLIC_ROUTES, SITE_URL } from "./public-routes.mjs"
+import { pageFingerprint } from "./page-fingerprint.mjs"
 
 const ENDPOINT = "https://api.indexnow.org/indexnow"
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -57,8 +57,7 @@ function main() {
   for (const route of PUBLIC_ROUTES.filter((r) => r.sitemap !== false)) {
     const file = route.path === "/" ? path.join(DIST, "index.html") : path.join(DIST, route.path, "index.html")
     if (!fs.existsSync(file)) return console.warn(`indexnow — ${file} missing (build not run?), skipping`)
-    const html = fs.readFileSync(file, "utf8").replace(/\/assets\/[^"')\s]+/g, "")
-    current[route.path] = crypto.createHash("sha256").update(html).digest("hex")
+    current[route.path] = pageFingerprint(fs.readFileSync(file, "utf8"))
   }
 
   const changed = Object.keys(current).filter((p) => previous[p] !== current[p])

@@ -89,8 +89,8 @@ module.exports = {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+        sans: ["Inter", '"Inter Fallback"', "system-ui", "sans-serif"],
+        display: ['"Bricolage Grotesque"', '"Bricolage Fallback"', "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       maxWidth: { container: "1200px" },
@@ -137,7 +137,8 @@ module.exports = {
           "100%": { transform: "translateX(-50%)" },
         },
         floaty: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-8px)" } },
-        rise: { "0%": { opacity: "0", transform: "translateY(12px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
+        // No fade: it is the homepage's heading, and Google times the page by when that shows.
+        rise: { "0%": { transform: "translateY(12px)" }, "100%": { transform: "translateY(0)" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",

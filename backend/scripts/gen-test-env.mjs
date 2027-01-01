@@ -20,6 +20,9 @@
 import fs from "node:fs"
 
 const TEST_DB_NAME = "genxqr_test"
+// Vitest replaces this inert placeholder with its private Unix socket.
+const privateRedis = process.env.GENXQR_PRIVATE_TEST_REDIS === "1" ? "redis://127.0.0.1:1/15" : undefined
+const TEST_REDIS_DB = 15
 
 function fromLocalEnvFile() {
   if (!fs.existsSync(".env")) return null
@@ -28,7 +31,7 @@ function fromLocalEnvFile() {
   const read = (key) => text.match(new RegExp(`^${key}="?([^"\n]*)"?`, "m"))?.[1] ?? ""
 
   const dbUrl = read("DATABASE_URL")
-  const redisUrl = read("REDIS_URL")
+  const redisUrl = privateRedis ?? read("REDIS_URL")
   if (!dbUrl || !redisUrl) return null
 
   return {
@@ -41,9 +44,9 @@ function fromLocalEnvFile() {
 
 function fromEnvironment() {
   const dbUrl = process.env.TEST_DATABASE_URL
-  const redisUrl = process.env.TEST_REDIS_URL
+  const redisUrl = privateRedis ?? process.env.TEST_REDIS_URL
   if (!dbUrl || !redisUrl) return null
-  return { dbUrl, redisUrl, source: "TEST_DATABASE_URL / TEST_REDIS_URL" }
+  return { dbUrl, redisUrl, madeForTests: true, source: "TEST_DATABASE_URL / TEST_REDIS_URL" }
 }
 
 /**
@@ -53,7 +56,7 @@ function fromEnvironment() {
  */
 function fromLiveEnvironment() {
   const dbUrl = process.env.DATABASE_URL
-  const redisUrl = process.env.REDIS_URL
+  const redisUrl = privateRedis ?? process.env.REDIS_URL
   if (!dbUrl || !redisUrl) return null
 
   return {
@@ -86,9 +89,19 @@ if (!new RegExp(`/${TEST_DB_NAME}(\\?|$)`).test(resolved.dbUrl)) {
   process.exit(1)
 }
 
-// Redis logical DB 15 is reserved for tests so flushing it can never clear dev
-// rate-limit counters or queued jobs. Only append if one isn't already set.
-let redisUrl = /\/\d+$/.test(resolved.redisUrl) ? resolved.redisUrl : `${resolved.redisUrl}/15`
+// Redis logical DB 15 is reserved for tests, because the suite flushes its Redis
+// DB before every test. A url derived from .env or from production is always
+// moved there, whatever DB it names: on the server, keeping a "/0" would empty
+// the live rate-limit counters and job queues. Only a TEST_REDIS_URL, which was
+// written for tests, keeps its own DB number.
+let redisUrl = resolved.redisUrl
+if (!(resolved.madeForTests && /\/\d+$/.test(redisUrl))) {
+  redisUrl = redisUrl.replace(/^(rediss?:\/\/[^/?]+)(?:\/\d*)?(\?.*)?$/, `$1/${TEST_REDIS_DB}$2`)
+  if (!new RegExp(`/${TEST_REDIS_DB}(\\?|$)`).test(redisUrl)) {
+    console.error(`REFUSING: could not point REDIS_URL at logical DB ${TEST_REDIS_DB} (the suite flushes it).`)
+    process.exit(1)
+  }
+}
 
 /**
  * Pin "localhost" to 127.0.0.1. docker-compose binds the dev containers to
@@ -128,6 +141,6 @@ CASHFREE_SECRET_KEY="test_secret_key"
 CASHFREE_API_BASE="https://sandbox.cashfree.com/pg"
 `
 
-fs.writeFileSync(".env.test", contents)
+if (fs.existsSync(".env.test")) fs.chmodSync(".env.test", 0o600)
+fs.writeFileSync(".env.test", contents, { mode: 0o600 })
 console.log(`Wrote backend/.env.test (from ${resolved.source})`)
-console.log(contents.replace(/(:)[^:@"/]+(@)/g, "$1****$2"))

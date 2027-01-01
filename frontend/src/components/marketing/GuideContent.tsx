@@ -7,6 +7,13 @@ import type { GuideBlock, GuideSection } from "@/content/generator-guides"
  * links written as [text](/path).
  */
 
+/** Marks Hindi words as Hindi, so screen readers read them in the right voice. */
+function HindiMarked({ text }: { text: string }) {
+  const parts = text.split(/([\u0900-\u097F][\u0900-\u097F ,]*)/g)
+  if (parts.length === 1) return text
+  return <>{parts.map((part, i) => (i % 2 ? <span key={i} lang="hi">{part}</span> : part))}</>
+}
+
 /** Renders "[text](/path)" as an internal link; everything else as text. */
 export function RichText({ text }: { text: string }) {
   const parts = text.split(/(\[[^\]]+\]\(\/[^)\s]*\))/g)
@@ -17,7 +24,7 @@ export function RichText({ text }: { text: string }) {
         return m ? (
           <Link key={i} to={m[2]} className="text-accent hover:text-accent-ink underline underline-offset-2">{m[1]}</Link>
         ) : (
-          <span key={i}>{part}</span>
+          <span key={i}><HindiMarked text={part} /></span>
         )
       })}
     </>

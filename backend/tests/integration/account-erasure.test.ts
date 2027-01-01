@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import request from "supertest"
 import app from "../../src/app.js"
 import { prisma } from "../../src/db/prisma.js"
@@ -58,10 +58,11 @@ describe("account erasure", () => {
     const user = await createUser()
     await request(app).delete("/api/auth/me").set("Authorization", `Bearer ${user.token}`).send({ password: user.password })
 
-    // Fire-and-forget write; give it a moment.
-    await new Promise((r) => setTimeout(r, 200))
-    const entry = await prisma.auditLog.findFirst({ where: { action: "auth.account.delete", entityId: user.id } })
-    expect(entry).not.toBeNull()
+    // Fire-and-forget write: look until it lands. A fixed 200 ms wait was too
+    // short on a slow CI runner.
+    await vi.waitFor(async () => {
+      expect(await prisma.auditLog.count({ where: { action: "auth.account.delete", entityId: user.id } })).toBe(1)
+    }, { timeout: 5000, interval: 25 })
   })
 
   it("should also erase data when an admin deletes the account", async () => {

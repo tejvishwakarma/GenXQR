@@ -54,15 +54,14 @@ This node uses **API Key** authentication. Generate an API key from your GenXQR 
 
 ## Development
 
+Use Node.js 24 and pnpm 9.15.9 inside `integrations/n8n`. This connector has a separate workspace and lockfile because the development version of n8n uses isolated-vm 7. The website continues to use Node.js 22.
+
 ```bash
-# Install dependencies
-npm install
-
-# Build
-npm run build
-
-# Watch mode
-npm run dev
+pnpm install --frozen-lockfile --strict-peer-dependencies
+pnpm lint
+pnpm build
+pnpm smoke
+pnpm dev
 ```
 
 To test locally, link the package to your n8n installation:
