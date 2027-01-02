@@ -1,6 +1,6 @@
 import * as Switch from "@radix-ui/react-switch"
 import { useMemo, useState, useEffect, useRef, useCallback } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { HardDrive, Loader2, CheckCircle2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,7 @@ import { listAllOwnCodes } from "@/lib/driveExport"
 import type { DriveExportFormat } from "@/lib/api"
 import {
   deleteAccount,
+  leaveDeletedAccount,
   startDeleteReauth,
   getDriveStatus,
   getDriveAuthUrl,
@@ -40,7 +41,6 @@ const NOTIFICATION_ITEMS: Array<{ key: keyof NotificationPreferences; label: str
 ]
 
 export default function SettingsPage() {
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const qc = useQueryClient()
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -83,12 +83,6 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  function finishDeletion() {
-    localStorage.removeItem("access_token")
-    localStorage.removeItem("user")
-    navigate("/", { replace: true })
-  }
-
   async function handleDeleteAccount(viaReauthGrant = false) {
     setDeleteError(null)
     setDeleteLoading(true)
@@ -96,7 +90,7 @@ export default function SettingsPage() {
       // viaReauthGrant: we have just returned from Google re-auth, so send no
       // password and let the server consume the delete grant it minted.
       await deleteAccount(viaReauthGrant ? undefined : (deletePassword || undefined))
-      finishDeletion()
+      leaveDeletedAccount()
     } catch (err) {
       // OAuth-only account with no fresh grant: bounce through Google re-auth,
       // then this page auto-retries on return (see the effect below).

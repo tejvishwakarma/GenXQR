@@ -78,6 +78,34 @@ export function clearClientSession(): void {
   queryClient.clear()
 }
 
+/**
+ * Leaves a deleted account for the homepage, as a full page load: that empties
+ * the cached data, so the next account signed in to on this tab never sees it.
+ * Not clearClientSession() + navigate(): Settings is still on screen, would ask
+ * for its data again without a session, and that 401 sends people to /login.
+ */
+export function leaveDeletedAccount(): void {
+  localStorage.removeItem("access_token")
+  localStorage.removeItem("user")
+  setWorkspaceOwnerId(null)
+  window.location.replace("/")
+}
+
+/**
+ * Drops everything the dashboard holds about the account being left: cached
+ * server data (query keys are not per-user) and the selected team workspace.
+ * Without it an admin saw their own plan and codes on the customer's dashboard.
+ *
+ * Call it AFTER swapping the access token, so anything still on screen that
+ * asks again asks as the new account. The admin panel's own queries stay: its
+ * page is still mounted while the dashboard loads, and would ask for its data
+ * as the customer and be refused.
+ */
+function dropAccountData(): void {
+  setWorkspaceOwnerId(null)
+  queryClient.removeQueries({ predicate: (q) => !String(q.queryKey[0]).startsWith("admin") })
+}
+
 export function startImpersonationSession(params: {
   token: string
   targetUser: AuthUser
@@ -101,6 +129,7 @@ export function startImpersonationSession(params: {
   localStorage.setItem(IMPERSONATION_STORAGE_KEY, JSON.stringify(context))
   localStorage.setItem("access_token", params.token)
   localStorage.setItem("user", JSON.stringify(params.targetUser))
+  dropAccountData()
 }
 
 function getImpersonationContext(): ImpersonationContext | null {
@@ -132,6 +161,7 @@ export function stopImpersonationSession(): boolean {
   localStorage.setItem("access_token", context.adminAccessToken)
   localStorage.setItem("user", JSON.stringify(context.adminUser))
   localStorage.removeItem(IMPERSONATION_STORAGE_KEY)
+  dropAccountData()
   return true
 }
 

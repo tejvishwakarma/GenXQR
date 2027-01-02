@@ -133,6 +133,12 @@ jobs:
         working-directory: frontend
         run: pnpm analytics:check
 
+      # Cached data is not per-user, so an admin impersonating a customer saw
+      # their own plan and codes on the customer's dashboard.
+      - name: Verify no account sees another account's data
+        working-directory: frontend
+        run: pnpm account-data:check
+
       - name: Build
         run: pnpm build:frontend
 
