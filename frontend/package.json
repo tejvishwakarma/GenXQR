@@ -10,6 +10,7 @@
     "sitemap": "node scripts/generate-sitemap.mjs",
     "seo:check": "node scripts/generate-sitemap.mjs && node scripts/validate-seo.mjs",
     "analytics:check": "node scripts/check-analytics-redaction.mjs",
+    "account-data:check": "node scripts/check-account-data.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "build:spa-only": "tsc -b && vite build && node scripts/generate-sitemap.mjs"
